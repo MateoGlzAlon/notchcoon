@@ -117,7 +117,7 @@ macOS asks for each one when it is needed. All are in **System Settings > Privac
 | Command | What it does |
 |---|---|
 | `make run` | Build it and open the new version, closing the old one |
-| `make install` | Build it, copy it to Applications and open it, closing the old one |
+| `make renew` | Build it, copy it to Applications and open it, closing the old one |
 | `make update` | Download the latest version and install it |
 | `make build` | Build and sign `Notchy.app` |
 | `make stop` | Quit Notchy |

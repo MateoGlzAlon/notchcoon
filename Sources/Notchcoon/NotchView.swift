@@ -20,6 +20,7 @@ struct NotchView: View {
                     switch drawer {
                     case .clipboard: ClipboardView(clipboard: controller.clipboard)
                     case .shelf: ShelfView(shelf: controller.shelf)
+                    case .meetings: MeetingsView(meetings: controller.meetings)
                     case .tools: ToolsView(countdown: controller.countdown, keepAwake: controller.keepAwake)
                     }
                 }
@@ -134,7 +135,9 @@ struct NotchView: View {
                     MusicView(spotify: controller.spotify).frame(maxWidth: .infinity)
                 }
                 if preferences.showsClock {
-                    ClockView().frame(maxWidth: preferences.showsMusic ? sized(100) : .infinity)
+                    ClockView(nextMeeting: preferences.showsMeetings ? controller.meetings.next : nil,
+                              onOpen: preferences.showsMeetings ? { controller.toggle(.meetings) } : nil)
+                        .frame(maxWidth: preferences.showsMusic ? sized(100) : .infinity)
                 }
                 if !preferences.showsMusic, !preferences.showsWeather, !preferences.showsClock {
                     Notice(text: "Choose what to show in Settings", action: ("Settings", controller.openSettings))

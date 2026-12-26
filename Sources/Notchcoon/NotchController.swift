@@ -51,7 +51,7 @@ private final class NotchHostingView: NSHostingView<NotchView> {
 }
 
 /// The card that hangs below the open panel, one at a time.
-enum Drawer { case clipboard, tools, shelf }
+enum Drawer { case clipboard, tools, shelf, meetings }
 
 @Observable
 final class NotchController {
@@ -61,6 +61,7 @@ final class NotchController {
     let countdown = Countdown()
     let keepAwake = KeepAwake()
     let shelf = Shelf()
+    let meetings = Meetings()
     private(set) var isOpen = false
     private(set) var drawer: Drawer?
     /// Nil too when its feature is turned off in the settings.
@@ -69,6 +70,8 @@ final class NotchController {
         case .clipboard: Preferences.shared.savesClipboard ? drawer : nil
         case .tools: Preferences.shared.showsTools ? drawer : nil
         case .shelf: Preferences.shared.showsShelf ? drawer : nil
+        // Opened from the clock.
+        case .meetings: Preferences.shared.showsMeetings && Preferences.shared.showsClock ? drawer : nil
         case nil: nil
         }
     }
@@ -86,6 +89,7 @@ final class NotchController {
         clipboard.start()
         Task { await followSpotify() }
         weather.start()
+        meetings.start()
         clipboard.onSearchChange = { [weak self] in self?.panel?.usesKeyboard = $0 }
         countdown.onChange = { [weak self] in self?.countdownChanged() }
         hotKey.use(Preferences.shared.shortcut)
@@ -164,6 +168,8 @@ final class NotchController {
         cancelTasks()
         panel.setFrame(openFrame(layout), display: true)
         animate { isOpen = true }
+        // Access may have been given in System Settings.
+        meetings.refresh()
         if Preferences.shared.showsMusic {
             Task {
                 await waitForAnimation()

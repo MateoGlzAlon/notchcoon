@@ -2,10 +2,11 @@ import SwiftUI
 
 struct ClockView: View {
     var nextMeeting: Meeting?
-    var onOpen: () -> Void = {}
+    /// Nil when the meetings are turned off: then it is only a clock.
+    var onOpen: (() -> Void)?
 
     var body: some View {
-        Button(action: onOpen) {
+        Button { onOpen?() } label: {
             TimelineView(.everyMinute) { context in
                 VStack(spacing: 8) {
                     Text(ClockText.date(context.date)).font(.ui(12, .semibold))
@@ -31,8 +32,9 @@ struct ClockView: View {
             }
         }
         .buttonStyle(PressStyle())
-        .accessibilityHint("Shows your next meetings")
-        .help("Show your next meetings")
+        .disabled(onOpen == nil)
+        .accessibilityHint(onOpen == nil ? "" : "Shows your next meetings")
+        .help(onOpen == nil ? "" : "Show your next meetings")
     }
 }
 

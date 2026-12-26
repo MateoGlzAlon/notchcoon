@@ -104,8 +104,12 @@ macOS asks for each one when it is needed. All are in **System Settings > Privac
 
 ## Development
 
-```bash
-swift test
-```
+| Command | What it does |
+|---|---|
+| `make run` | Build it and open the new version, closing the old one |
+| `make build` | Build and sign `Notchy.app` |
+| `make stop` | Quit Notchy |
+| `make test` | Run the tests |
+| `make clean` | Delete everything that was built |
 
-`./build.sh` builds the app and signs it for this Mac only. Sharing it with other people needs an Apple Developer ID.
+`make build` builds the app and signs it for this Mac only. Sharing it with other people needs an Apple Developer ID.

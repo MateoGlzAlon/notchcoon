@@ -1,7 +1,7 @@
 NAME := Notchy
 
 .DEFAULT_GOAL := help
-.PHONY: help build run stop test clean
+.PHONY: help build run install update stop test clean
 
 help: ## Show this list
 	@awk -F ':.*## ' '/^[a-z]+:.*## / { printf "  make %-7s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -11,6 +11,14 @@ build: ## Build and sign Notchy.app
 
 run: build stop ## Build it and open the new version, closing the old one
 	open $(NAME).app
+
+install: build stop ## Build it, copy it to Applications and open it
+	ditto $(NAME).app /Applications/$(NAME).app
+	open /Applications/$(NAME).app
+
+update: ## Download the latest version and install it
+	git pull --ff-only
+	$(MAKE) install
 
 stop: ## Quit Notchy (its clipboard history is lost)
 	@pkill -x $(NAME) || true

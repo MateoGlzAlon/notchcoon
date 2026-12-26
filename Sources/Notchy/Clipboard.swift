@@ -130,7 +130,8 @@ final class Clipboard {
 
     private func poll() {
         updateAccess()
-        let preferences = Preferences.shared
+        // The saved ones: a preview must never delete anything.
+        let preferences = Preferences.shared.saved
         if history.limit != preferences.historyLimit { history.limit = preferences.historyLimit }
         if !preferences.savesClipboard, !history.items.isEmpty { history.clear() }
         guard pasteboard.changeCount != lastChange else { return }

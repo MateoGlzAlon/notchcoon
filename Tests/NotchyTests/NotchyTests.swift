@@ -125,9 +125,28 @@ struct PreferencesTests {
         first.showsWeather = false
         first.showsNowPlaying = false
         first.historyLimit = 50
+        #expect(first.hasChanges && first.saved.historyLimit == 20)
+        #expect(!Preferences(defaults: defaults).hasChanges && Preferences(defaults: defaults).size == .medium)
+        first.save()
+        #expect(!first.hasChanges)
         let second = Preferences(defaults: defaults)
         #expect(second.size == .large && second.style == first.style && !second.showsWeather && !second.showsNowPlaying && second.historyLimit == 50)
         #expect(sizeChanges == 1)
+    }
+
+    @Test func discardGoesBackToWhatWasSaved() throws {
+        let suite = "notchy-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = Preferences(defaults: defaults)
+        preferences.showsMusic = false
+        preferences.save()
+        preferences.showsMusic = true
+        preferences.style.cornerRadius = 5
+        preferences.size = .small
+        preferences.discard()
+        #expect(!preferences.hasChanges && !preferences.showsMusic)
+        #expect(preferences.style == Style() && preferences.size == .medium)
     }
 
     @Test(arguments: Preferences.Size.allCases) func everySizeFitsAroundTheNotch(size: Preferences.Size) throws {

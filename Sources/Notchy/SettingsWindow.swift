@@ -8,21 +8,30 @@ import SwiftUI
 final class LoginItem {
     private(set) var status = SMAppService.mainApp.status
     private(set) var error: String?
+    /// The choice in the settings window, applied when it is saved.
+    var isWanted = false
 
-    var isOn: Bool {
-        get { status == .enabled || status == .requiresApproval }
-        set {
-            error = nil
-            do {
-                if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-            } catch {
-                self.error = error.localizedDescription
-            }
-            refresh()
-        }
+    init() { reset() }
+
+    var hasChanges: Bool { isWanted != isOn }
+    private var isOn: Bool { status == .enabled || status == .requiresApproval }
+
+    func reset() {
+        error = nil
+        status = SMAppService.mainApp.status
+        isWanted = isOn
     }
 
-    func refresh() { status = SMAppService.mainApp.status }
+    func save() {
+        guard hasChanges else { return }
+        error = nil
+        do {
+            if isWanted { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+        } catch {
+            self.error = error.localizedDescription
+        }
+        status = SMAppService.mainApp.status
+    }
 }
 
 final class SettingsWindow: NSObject, NSWindowDelegate {
@@ -34,10 +43,10 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
     /// Beside the panel, so the changes can be seen while they are made.
     func show(beside notch: CGRect, on visibleFrame: CGRect) {
-        loginItem.refresh()
         let window = window ?? makeWindow()
         self.window = window
         if !window.isVisible {
+            loginItem.reset()
             let widestPanel = NotchLayout.baseWidth * Preferences.Size.large.scale
             window.setFrameTopLeftPoint(CGPoint(
                 x: min(notch.midX + widestPanel / 2 + 16, visibleFrame.maxX - window.frame.width),
@@ -48,6 +57,12 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
     /// Clicking anywhere else closes it, and the notch folds with it.
     func windowDidResignKey(_ notification: Notification) { window?.close() }
+
+    /// Whatever was not saved goes back to how it was.
+    func windowWillClose(_ notification: Notification) {
+        Preferences.shared.discard()
+        loginItem.reset()
+    }
 
     private func makeWindow() -> NSWindow {
         // Takes the keyboard focus without activating Notchy, which macOS may refuse for an app without a Dock icon.
@@ -70,11 +85,30 @@ struct SettingsView: View {
     let colorEditor: ColorEditor
 
     var body: some View {
-        TabView {
-            Tab("General", systemImage: "gearshape") { GeneralSettings(preferences: preferences, loginItem: loginItem) }
-            Tab("Style", systemImage: "paintpalette") { StyleSettings(preferences: preferences, colorEditor: colorEditor) }
+        let hasChanges = preferences.hasChanges || loginItem.hasChanges
+        VStack(spacing: 0) {
+            TabView {
+                Tab("General", systemImage: "gearshape") { GeneralSettings(preferences: preferences, loginItem: loginItem) }
+                Tab("Style", systemImage: "paintpalette") { StyleSettings(preferences: preferences, colorEditor: colorEditor) }
+            }
+            Divider()
+            HStack {
+                Text(hasChanges ? "Preview only: not saved yet" : "Everything is saved").foregroundStyle(.secondary)
+                Spacer()
+                Button("Discard") {
+                    preferences.discard()
+                    loginItem.reset()
+                }
+                Button("Save") {
+                    preferences.save()
+                    loginItem.save()
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+            .disabled(!hasChanges)
+            .padding(12)
         }
-        .frame(width: 460, height: 620)
+        .frame(width: 460, height: 660)
     }
 }
 
@@ -85,7 +119,7 @@ private struct GeneralSettings: View {
     var body: some View {
         Form {
             Section("General") {
-                Toggle("Open at login", isOn: $loginItem.isOn)
+                Toggle("Open at login", isOn: $loginItem.isWanted)
                 if loginItem.status == .requiresApproval {
                     LabeledContent("Needs your approval in System Settings") {
                         Button("Open Settings", action: SMAppService.openSystemSettingsLoginItems)

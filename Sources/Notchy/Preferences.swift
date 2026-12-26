@@ -1,7 +1,9 @@
 import Foundation
 import Observation
 
+/// Changes are only a preview until they are saved.
 @Observable
+@dynamicMemberLookup
 final class Preferences {
     enum Size: String, CaseIterable {
         case small, medium, large
@@ -15,35 +17,64 @@ final class Preferences {
         }
     }
 
+    struct Values: Equatable {
+        var size = Size.medium
+        var style = Style()
+        var showsMusic = true
+        var showsNowPlaying = true
+        var showsWeather = true
+        var savesClipboard = true
+        var historyLimit = 20
+    }
+
     static let shared = Preferences()
 
-    var size: Size {
-        didSet {
-            defaults.set(size.rawValue, forKey: "size")
-            onSizeChange()
-        }
+    /// What was last saved. Anything that deletes data must follow this, never the preview.
+    private(set) var saved: Values
+    /// What the panel shows, and what the settings window edits.
+    private var preview: Values {
+        didSet { if preview.size != oldValue.size { onSizeChange() } }
     }
-    var style: Style { didSet { defaults.set(try? JSONEncoder().encode(style), forKey: "style") } }
-    var showsMusic: Bool { didSet { defaults.set(showsMusic, forKey: "showsMusic") } }
-    var showsNowPlaying: Bool { didSet { defaults.set(showsNowPlaying, forKey: "showsNowPlaying") } }
-    var showsWeather: Bool { didSet { defaults.set(showsWeather, forKey: "showsWeather") } }
-    var savesClipboard: Bool { didSet { defaults.set(savesClipboard, forKey: "savesClipboard") } }
-    var historyLimit: Int { didSet { defaults.set(historyLimit, forKey: "historyLimit") } }
 
     @ObservationIgnored var onSizeChange: () -> Void = {}
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        defaults.register(defaults: [
-            "showsMusic": true, "showsNowPlaying": true, "showsWeather": true, "savesClipboard": true, "historyLimit": 20,
-        ])
-        size = defaults.string(forKey: "size").flatMap(Size.init) ?? .medium
-        style = defaults.data(forKey: "style").flatMap { try? JSONDecoder().decode(Style.self, from: $0) } ?? Style()
-        showsMusic = defaults.bool(forKey: "showsMusic")
-        showsNowPlaying = defaults.bool(forKey: "showsNowPlaying")
-        showsWeather = defaults.bool(forKey: "showsWeather")
-        savesClipboard = defaults.bool(forKey: "savesClipboard")
-        historyLimit = max(1, defaults.integer(forKey: "historyLimit"))
+        var values = Values()
+        func read(_ key: String, _ path: WritableKeyPath<Values, Bool>) {
+            if let value = defaults.object(forKey: key) as? Bool { values[keyPath: path] = value }
+        }
+        if let size = defaults.string(forKey: "size").flatMap(Size.init) { values.size = size }
+        if let data = defaults.data(forKey: "style"), let style = try? JSONDecoder().decode(Style.self, from: data) {
+            values.style = style
+        }
+        read("showsMusic", \.showsMusic)
+        read("showsNowPlaying", \.showsNowPlaying)
+        read("showsWeather", \.showsWeather)
+        read("savesClipboard", \.savesClipboard)
+        if let limit = defaults.object(forKey: "historyLimit") as? Int { values.historyLimit = max(1, limit) }
+        saved = values
+        preview = values
     }
+
+    subscript<Value>(dynamicMember path: WritableKeyPath<Values, Value>) -> Value {
+        get { preview[keyPath: path] }
+        set { preview[keyPath: path] = newValue }
+    }
+
+    var hasChanges: Bool { preview != saved }
+
+    func save() {
+        defaults.set(preview.size.rawValue, forKey: "size")
+        defaults.set(try? JSONEncoder().encode(preview.style), forKey: "style")
+        defaults.set(preview.showsMusic, forKey: "showsMusic")
+        defaults.set(preview.showsNowPlaying, forKey: "showsNowPlaying")
+        defaults.set(preview.showsWeather, forKey: "showsWeather")
+        defaults.set(preview.savesClipboard, forKey: "savesClipboard")
+        defaults.set(preview.historyLimit, forKey: "historyLimit")
+        saved = preview
+    }
+
+    func discard() { if hasChanges { preview = saved } }
 }

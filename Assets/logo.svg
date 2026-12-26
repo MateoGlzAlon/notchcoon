@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7C6BFF"/>
+      <stop offset="1" stop-color="#2B2A6B"/>
+    </linearGradient>
+    <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#A9B0C2"/>
+      <stop offset="1" stop-color="#7D859B"/>
+    </linearGradient>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#sky)"/>
+    <!-- notch -->
+    <path d="M352 100H672V146Q672 184 634 184H390Q352 184 352 146Z" fill="#000"/>
+    <!-- ears -->
+    <g id="ear">
+      <path d="M262 500C222 400 222 306 258 282C300 256 392 312 436 380Z" fill="#5A6178"/>
+      <path d="M290 456C264 390 264 338 284 326C308 314 362 350 390 392Z" fill="#E9ECF5"/>
+    </g>
+    <use href="#ear" transform="translate(1024 0) scale(-1 1)"/>
+    <!-- head, with pointed cheeks -->
+    <path d="M512 338C650 338 744 408 778 520C792 566 826 606 862 634C826 652 806 660 790 664C800 684 806 698 808 716C772 718 746 716 722 708C672 786 596 828 512 828C428 828 352 786 302 708C278 716 252 718 216 716C218 698 224 684 234 664C218 660 198 652 162 634C198 606 232 566 246 520C280 408 374 338 512 338Z" fill="url(#fur)"/>
+    <!-- light band around the mask -->
+    <g id="half">
+      <path d="M494 520C452 440 342 436 284 520C258 560 226 602 162 634C198 652 218 660 234 664C224 684 218 698 216 716C330 722 440 690 500 610Z" fill="#F4F6FC"/>
+      <path d="M494 560C452 484 362 482 312 552C288 588 262 616 232 636C292 700 424 700 500 632Z" fill="#23263A"/>
+      <circle cx="402" cy="586" r="38" fill="#0B0C14"/>
+      <circle cx="402" cy="586" r="38" fill="none" stroke="#5C6385" stroke-width="7"/>
+      <circle cx="416" cy="571" r="13" fill="#FFF"/>
+    </g>
+    <use href="#half" transform="translate(1024 0) scale(-1 1)"/>
+    <!-- forehead stripe -->
+    <path d="M512 338C536 338 552 342 560 346C552 430 540 510 536 600H488C484 510 472 430 464 346C472 342 488 338 512 338Z" fill="#5A6178"/>
+    <!-- muzzle -->
+    <path d="M512 596C584 596 628 654 628 712C628 780 574 818 512 818C450 818 396 780 396 712C396 654 440 596 512 596Z" fill="#F4F6FC"/>
+    <path d="M512 640C552 640 576 656 576 678C576 704 540 726 512 726C484 726 448 704 448 678C448 656 472 640 512 640Z" fill="#14151F"/>
+    <ellipse cx="494" cy="664" rx="17" ry="8" fill="#FFF" opacity="0.45"/>
+    <path d="M512 726V748M456 750Q486 784 512 750Q538 784 568 750" fill="none" stroke="#14151F" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -120,8 +120,14 @@ macOS asks for each one when it is needed. All are in **System Settings > Privac
 | `make renew` | Build it, copy it to Applications and open it, closing the old one |
 | `make update` | Download the latest version and install it |
 | `make build` | Build and sign `Notchy.app` |
+| `make certificate` | Create your own signing certificate and install Notchy with it |
 | `make stop` | Quit Notchy |
 | `make test` | Run the tests |
 | `make clean` | Delete everything that was built |
 
 `make build` builds the app and signs it for this Mac only. Sharing it with other people needs an Apple Developer ID.
+
+By default, another program on your Mac could sign itself as Notchy and use its permissions. To prevent that, run `make certificate` once:
+
+- macOS asks for your password each time Notchy is built. Click **Allow**, not **Always Allow**: that would let any program sign as Notchy again.
+- Notchy loses its permissions once, and macOS asks for them again.

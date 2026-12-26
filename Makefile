@@ -1,7 +1,7 @@
 NAME := Notchy
 
 .DEFAULT_GOAL := help
-.PHONY: help build run renew update stop test clean
+.PHONY: help build run renew update certificate stop test clean
 
 help: ## Show this list
 	@awk -F ':.*## ' '/^[a-z]+:.*## / { printf "  make %-7s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -18,6 +18,12 @@ renew: build stop ## Build it, copy it to Applications and open it
 
 update: ## Download the latest version and install it
 	git pull --ff-only
+	$(MAKE) renew
+
+certificate: ## Sign with your own certificate, so no other program can use the permissions of Notchy
+	./certificate.sh
+	$(MAKE) stop
+	tccutil reset All dev.notchy.app
 	$(MAKE) renew
 
 stop: ## Quit Notchy (its clipboard history is lost)

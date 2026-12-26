@@ -136,23 +136,24 @@ final class NotchController {
         close()
     }
 
-    func close() {
+    /// `staysClosed` keeps it closed even with the pointer resting on the notch.
+    func close(staysClosed: Bool = false) {
         guard isOpen else { return }
         cancelTasks()
         animate {
             isOpen = false
             isClipboardOpen = false
         }
-        shrinkAfterAnimation()
+        shrinkAfterAnimation(staysClosed: staysClosed)
     }
 
     /// The window only covers what is visible, so it never blocks clicks on the rest of the menu bar.
-    private func shrinkAfterAnimation() {
+    private func shrinkAfterAnimation(staysClosed: Bool = false) {
         tasks = [Task {
             await waitForAnimation()
             guard !Task.isCancelled, let panel, let layout else { return }
             panel.setFrame(closedFrame(layout), display: true)
-            openIfHovered()
+            if !staysClosed { openIfHovered() }
         }]
     }
 

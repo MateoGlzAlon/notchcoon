@@ -1,4 +1,6 @@
 import AppKit
+import CoreLocation
+import Synchronization
 import Testing
 @testable import Notchy
 
@@ -318,4 +320,53 @@ struct ForecastTests {
         let url = Forecast.url(latitude: 40.416775, longitude: -3.703790).absoluteString
         #expect(url.contains("latitude=40.42&longitude=-3.70&"))
     }
+}
+
+/// Answers for Open-Meteo without using the network, and remembers what was asked.
+private nonisolated final class FakeOpenMeteo: URLProtocol {
+    static let requests = Mutex<[String]>([])
+
+    override class func canInit(with request: URLRequest) -> Bool { request.url?.host == "api.open-meteo.com" }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+    override func startLoading() {
+        let url = request.url!
+        Self.requests.withLock { $0.append(url.absoluteString) }
+        let json = #"{"current":{"temperature_2m":8,"weather_code":0,"is_day":1},"daily":{"temperature_2m_max":[9],"temperature_2m_min":[1]}}"#
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                            cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(json.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
+
+struct WeatherTests {
+    @Test(.timeLimit(.minutes(1))) func chosenCityKeepsThePositionPrivateAndOldForecastsAreHidden() async throws {
+        URLProtocol.registerClass(FakeOpenMeteo.self)
+        defer {
+            URLProtocol.unregisterClass(FakeOpenMeteo.self)
+            Preferences.shared.discard()
+        }
+        Preferences.shared.showsWeather = true
+        Preferences.shared.weatherPlace = Place(name: "Toledo", detail: "Spain", latitude: 39.86, longitude: -4.02)
+        let weather = Weather()
+        // The position arrives after the city was chosen.
+        weather.locationManager(CLLocationManager(), didUpdateLocations: [CLLocation(latitude: 40.42, longitude: -3.70)])
+        weather.refreshIfStale()
+        while !weather.isLoaded { try await Task.sleep(for: .milliseconds(10)) }
+        let requests = FakeOpenMeteo.requests.withLock { $0 }
+        #expect(requests.count == 1 && requests.allSatisfy { $0.contains("latitude=39.86") })
+
+        weather.lastUpdate = .now - 3600
+        weather.refreshIfStale()
+        #expect(weather.isLoaded)
+        while weather.lastUpdate < .now - 60 { try await Task.sleep(for: .milliseconds(10)) }
+        weather.lastUpdate = .now - 4 * 3600
+        weather.refreshIfStale()
+        #expect(!weather.isLoaded)
+    }
+}
+
+private extension Weather {
+    var isLoaded: Bool { if case .loaded = state { true } else { false } }
 }

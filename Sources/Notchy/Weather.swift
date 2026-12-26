@@ -85,7 +85,9 @@ final class Weather: NSObject, CLLocationManagerDelegate {
 
     private(set) var state = State.loading
     private let manager = CLLocationManager()
-    private var lastUpdate = Date.distantPast
+    /// Older forecasts are not shown.
+    private static let maxAge: TimeInterval = 3 * 60 * 60
+    var lastUpdate = Date.distantPast
     private var isBusy = false
 
     func start() {
@@ -102,8 +104,13 @@ final class Weather: NSObject, CLLocationManagerDelegate {
     }
 
     func refreshIfStale() {
-        guard Preferences.shared.showsWeather, !isBusy, Date.now.timeIntervalSince(lastUpdate) > 30 * 60 else { return }
-        if case .failed = state { state = .loading }
+        let age = Date.now.timeIntervalSince(lastUpdate)
+        guard Preferences.shared.showsWeather, !isBusy, age > 30 * 60 else { return }
+        switch state {
+        case .failed: state = .loading
+        case .loaded where age >= Self.maxAge: state = .loading
+        default: break
+        }
         if let place = Preferences.shared.weatherPlace {
             isBusy = true
             Task { await load(CLLocation(latitude: place.latitude, longitude: place.longitude), for: place) }
@@ -158,7 +165,7 @@ final class Weather: NSObject, CLLocationManagerDelegate {
         guard place == Preferences.shared.weatherPlace else { return }
         isBusy = false
         // Keep showing the previous forecast while it is recent.
-        if case .loaded = state, Date.now.timeIntervalSince(lastUpdate) < 3 * 60 * 60 { return }
+        if case .loaded = state, Date.now.timeIntervalSince(lastUpdate) < Self.maxAge { return }
         state = .failed
     }
 }

@@ -5,6 +5,18 @@ import SwiftUI
 private final class NotchPanel: NSPanel {
     // AppKit would otherwise push the window below the menu bar.
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+
+    /// Only while something is typed: otherwise ⌘V would land here and not in the app in use.
+    var usesKeyboard = false {
+        didSet { usesKeyboard ? makeKey() : resignKey() }
+    }
+    var onResignKey: () -> Void = {}
+    override var canBecomeKey: Bool { usesKeyboard }
+
+    override func resignKey() {
+        super.resignKey()
+        onResignKey()
+    }
 }
 
 private final class NotchHostingView: NSHostingView<NotchView> {
@@ -49,7 +61,7 @@ final class NotchController {
     private(set) var sideWidth: CGFloat = 0
 
     @ObservationIgnored private let settings = SettingsWindow()
-    @ObservationIgnored private var panel: NSPanel?
+    @ObservationIgnored private var panel: NotchPanel?
     @ObservationIgnored private var layout: NotchLayout?
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private lazy var hotKey = HotKey { [weak self] in self?.togglePanel() }
@@ -59,6 +71,7 @@ final class NotchController {
         clipboard.start()
         Task { await followSpotify() }
         weather.start()
+        clipboard.onSearchChange = { [weak self] in self?.panel?.usesKeyboard = $0 }
         countdown.onChange = { [weak self] in self?.countdownChanged() }
         hotKey.use(Preferences.shared.shortcut)
         Preferences.shared.onShortcutChange = { [weak self] in self?.hotKey.use(Preferences.shared.shortcut) }
@@ -84,6 +97,7 @@ final class NotchController {
             return
         }
         cancelTasks()
+        clipboard.endSearch()
         isOpen = false
         drawer = nil
         layout = new
@@ -92,7 +106,7 @@ final class NotchController {
         panel?.orderFrontRegardless()
     }
 
-    private func makePanel(_ layout: NotchLayout) -> NSPanel {
+    private func makePanel(_ layout: NotchLayout) -> NotchPanel {
         let panel = NotchPanel(contentRect: closedFrame(layout), styleMask: [.borderless, .nonactivatingPanel],
                                backing: .buffered, defer: false)
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
@@ -103,6 +117,8 @@ final class NotchController {
         panel.hidesOnDeactivate = false
         panel.canHide = false
         panel.isReleasedWhenClosed = false
+        // Clicking in another app ends the search, and then the panel can close.
+        panel.onResignKey = { [weak self] in self?.clipboard.endSearch() }
         let view = NotchHostingView(rootView: NotchView(controller: self, layout: layout))
         view.sizingOptions = []
         view.safeAreaRegions = []
@@ -142,7 +158,7 @@ final class NotchController {
             let isInside = NotchLayout.contains(pointer, in: visibleDrawer != nil ? layout.expandedWithDrawer : layout.expanded)
                 // The closed strip can be wider than the panel: leaving through it would open the panel again.
                 || NotchLayout.contains(pointer, in: closedFrame(layout))
-            if settings.isVisible || isInside {
+            if settings.isVisible || clipboard.isSearching || isInside {
                 hasEntered = true
                 misses = 0
             } else if hasEntered {
@@ -156,6 +172,7 @@ final class NotchController {
     func close(staysClosed: Bool = false) {
         guard isOpen else { return }
         cancelTasks()
+        clipboard.endSearch()
         animate {
             isOpen = false
             drawer = nil
@@ -228,6 +245,7 @@ final class NotchController {
     func togglePanel() { isOpen ? close(staysClosed: true) : open() }
 
     func toggle(_ new: Drawer) {
+        clipboard.endSearch()
         animate { drawer = drawer == new ? nil : new }
     }
 

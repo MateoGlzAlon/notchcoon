@@ -62,6 +62,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         self.window = window
         if !window.isVisible {
             loginItem.reset()
+            // Shorter on small screens, or the Save button would be below the edge. 84: title bar with tabs, and margins.
+            window.setContentSize(CGSize(width: 460, height: min(660, visibleFrame.height - 84)))
             let widestPanel = NotchLayout.wideWidth * Preferences.Size.large.scale
             window.setFrameTopLeftPoint(CGPoint(
                 x: min(notch.midX + widestPanel / 2 + 16, visibleFrame.maxX - window.frame.width),
@@ -84,12 +86,15 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         // Takes the keyboard focus without activating Notchy, which macOS may refuse for an app without a Dock icon.
         let window = NSPanel(contentRect: .zero, styleMask: [.titled, .closable, .nonactivatingPanel],
                              backing: .buffered, defer: false)
-        window.contentViewController = NSHostingController(
+        let content = NSHostingController(
             rootView: SettingsView(preferences: .shared, loginItem: loginItem, colorEditor: colorEditor,
                                    placeSearch: placeSearch))
+        content.sizingOptions = []
+        window.contentViewController = content
         window.title = "Notchy Settings"
         window.level = .floating
         window.hidesOnDeactivate = false
+        window.canHide = false
         window.isReleasedWhenClosed = false
         window.delegate = self
         return window
@@ -128,7 +133,7 @@ struct SettingsView: View {
             .disabled(!hasChanges)
             .padding(12)
         }
-        .frame(width: 460, height: 660)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

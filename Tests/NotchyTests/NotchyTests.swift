@@ -250,6 +250,23 @@ struct ClockTests {
     }
 }
 
+struct LoginItemTests {
+    @Test func isTurnedOnOnlyOnce() throws {
+        let suite = "notchy-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var attempts = 0
+        for works in [false, true, true] {
+            LoginItem.turnOnAtFirstLaunch(defaults: defaults) {
+                attempts += 1
+                return works
+            }
+        }
+        // Retried after the failure, and never again after it worked.
+        #expect(attempts == 2)
+    }
+}
+
 struct PlaceTests {
     @Test func decodesTheSearch() throws {
         let found = try Place.decode(Data("""

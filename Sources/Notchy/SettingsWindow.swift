@@ -16,6 +16,20 @@ final class LoginItem {
     var hasChanges: Bool { isWanted != isOn }
     private var isOn: Bool { status == .enabled || status == .requiresApproval }
 
+    /// On by default, but only once: turning it off later is respected.
+    static func turnOnAtFirstLaunch(defaults: UserDefaults = .standard, register: @MainActor () -> Bool = registerApp) {
+        let key = "loginItemWasSetUp"
+        guard !defaults.bool(forKey: key) else { return }
+        // If macOS refuses, it is tried again the next time Notchy opens.
+        if register() { defaults.set(true, forKey: key) }
+    }
+
+    private static func registerApp() -> Bool {
+        try? SMAppService.mainApp.register()
+        // Waiting for approval means macOS already has it, and the rest is up to the user.
+        return [.enabled, .requiresApproval].contains(SMAppService.mainApp.status)
+    }
+
     func reset() {
         error = nil
         status = SMAppService.mainApp.status

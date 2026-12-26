@@ -41,6 +41,8 @@ While music plays, the closed notch shows the song and the artist:
 
 Notchy has no Dock icon and no window: it lives in the notch.
 
+The first time you open it, it sets itself to open at login. You can turn that off in **Settings > General**. Open it from Applications that first time, so macOS remembers that copy.
+
 To update it, run `git pull`, `make build` and `make stop`, and repeat steps 2 and 3.
 
 ## How to use it
@@ -66,7 +68,7 @@ To update it, run `git pull`, `make build` and `make stop`, and repeat steps 2 a
 
 ### Settings
 
-- **General:** open at login, choose what the panel shows, the city of the weather, which website opens when you click it, and how many copied items to keep.
+- **General:** open at login (on by default), choose what the panel shows, the city of the weather, which website opens when you click it, and how many copied items to keep.
 - **Style:** eight presets, glass or solid background, colors (also taken from the album cover), fonts, size and shape.
 
 Changes are only a preview until you click **Save**. Closing the window, or clicking outside it, discards them.

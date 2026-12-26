@@ -58,10 +58,24 @@ Notchy has no Dock icon and no window: it lives in the notch. To keep it, move `
 
 ### Settings
 
-- **General:** open at login, choose what the panel shows, and how many copied items to keep.
+- **General:** open at login, choose what the panel shows, which website opens when you click the weather, and how many copied items to keep.
 - **Style:** eight presets, glass or solid background, colors (also taken from the album cover), fonts, size and shape.
 
 Changes are only a preview until you click **Save**. Closing the window, or clicking outside it, discards them.
+
+### Weather websites
+
+Yr is the default. You can change it in **Settings > General**.
+
+| Website | Unit |
+|---|---|
+| Yr | °C |
+| meteoblue | °C |
+| Windy | °C |
+| Ventusky | °C |
+| The Weather Channel | °F |
+
+These are the units seen from Spain. Some websites follow your region.
 
 ## Permissions
 
@@ -78,7 +92,7 @@ macOS asks for each one when it is needed. All are in **System Settings > Privac
 
 - The clipboard history is kept in memory only. It is never written to disk, and it is gone when you quit.
 - Items that password managers mark as secret are not kept.
-- The weather comes from [Open-Meteo](https://open-meteo.com/), which gets your position rounded to about 1 km. Clicking the weather opens weather.com with that same position.
+- The weather comes from [Open-Meteo](https://open-meteo.com/), which gets your position rounded to about 1 km. Clicking the weather opens the website you chose with that same position.
 - Apple's map service turns your position into the name of the city.
 
 ## Known limits

@@ -116,6 +116,8 @@ struct PreferencesTests {
         first.style = try #require(Style.presets.last).style
         first.showsWeather = false
         first.showsNowPlaying = false
+        #expect(first.weatherSite == .yr)
+        first.weatherSite = .windy
         first.historyLimit = 50
         #expect(first.hasChanges && first.saved.historyLimit == 20)
         #expect(!Preferences(defaults: defaults).hasChanges && Preferences(defaults: defaults).size == .medium)
@@ -123,6 +125,7 @@ struct PreferencesTests {
         #expect(!first.hasChanges)
         let second = Preferences(defaults: defaults)
         #expect(second.size == .large && second.style == first.style && !second.showsWeather && !second.showsNowPlaying && second.historyLimit == 50)
+        #expect(second.weatherSite == .windy)
         #expect(sizeChanges == 1)
     }
 
@@ -225,9 +228,9 @@ struct ColorEditorTests {
 }
 
 struct ForecastTests {
-    @Test func pageUsesTheRoundedPosition() {
-        #expect(Forecast.page(latitude: 40.41678, longitude: -3.70379).absoluteString
-            == "https://weather.com/weather/today/l/40.42,-3.70")
+    @Test(arguments: WeatherSite.allCases) func sitesGetOnlyTheRoundedPosition(site: WeatherSite) {
+        let address = site.page(latitude: 40.41678, longitude: -3.70379).absoluteString
+        #expect(address.contains("40.42") && address.contains("-3.70") && !address.contains("40.416"))
     }
 
     @Test func decodesOpenMeteo() throws {

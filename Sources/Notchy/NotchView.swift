@@ -338,10 +338,12 @@ private struct WeatherView: View {
         case .denied:
             Notice(text: "No location access",
                    action: ("Open Settings", { openPrivacySettings("Privacy_LocationServices") }))
-        case .loaded(let forecast, let city, let page):
+        case .loaded(let forecast, let city, let place):
             let summary = forecast.summary
             VStack(spacing: 3) {
-                Button { NSWorkspace.shared.open(page) } label: {
+                Button {
+                    NSWorkspace.shared.open(Preferences.shared.weatherSite.page(latitude: place.latitude, longitude: place.longitude))
+                } label: {
                     VStack(spacing: 3) {
                         if let city { Text(city).font(.ui(10)).lineLimit(1) }
                         HStack(spacing: 6) {

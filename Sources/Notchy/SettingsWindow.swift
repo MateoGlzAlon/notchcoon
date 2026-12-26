@@ -134,6 +134,10 @@ private struct GeneralSettings: View {
                 Toggle("Now playing in the closed notch", isOn: $preferences.showsNowPlaying)
                     .disabled(!preferences.showsMusic)
                 Toggle("Weather", isOn: $preferences.showsWeather)
+                Picker("Clicking the weather opens", selection: $preferences.weatherSite) {
+                    ForEach(WeatherSite.allCases, id: \.self) { Text($0.name).tag($0) }
+                }
+                .disabled(!preferences.showsWeather)
             }
             Section("Clipboard") {
                 Toggle("Save what I copy", isOn: $preferences.savesClipboard)

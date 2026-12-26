@@ -23,6 +23,7 @@ final class Preferences {
         var showsMusic = true
         var showsNowPlaying = true
         var showsWeather = true
+        var weatherSite = WeatherSite.yr
         var savesClipboard = true
         var historyLimit = 20
     }
@@ -46,6 +47,7 @@ final class Preferences {
             if let value = defaults.object(forKey: key) as? Bool { values[keyPath: path] = value }
         }
         if let size = defaults.string(forKey: "size").flatMap(Size.init) { values.size = size }
+        if let site = defaults.string(forKey: "weatherSite").flatMap(WeatherSite.init) { values.weatherSite = site }
         if let data = defaults.data(forKey: "style"), let style = try? JSONDecoder().decode(Style.self, from: data) {
             values.style = style
         }
@@ -71,6 +73,7 @@ final class Preferences {
         defaults.set(preview.showsMusic, forKey: "showsMusic")
         defaults.set(preview.showsNowPlaying, forKey: "showsNowPlaying")
         defaults.set(preview.showsWeather, forKey: "showsWeather")
+        defaults.set(preview.weatherSite.rawValue, forKey: "weatherSite")
         defaults.set(preview.savesClipboard, forKey: "savesClipboard")
         defaults.set(preview.historyLimit, forKey: "historyLimit")
         saved = preview

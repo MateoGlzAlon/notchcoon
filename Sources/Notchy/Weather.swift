@@ -2,6 +2,35 @@ import CoreLocation
 import MapKit
 import Observation
 
+/// Website with the full forecast, opened by clicking the weather.
+nonisolated enum WeatherSite: String, CaseIterable {
+    case yr, meteoblue, windy, ventusky, weatherChannel
+
+    /// With the unit each one starts in, seen from Spain. Some follow the visitor's region.
+    var name: String {
+        switch self {
+        case .yr: "Yr (°C)"
+        case .meteoblue: "meteoblue (°C)"
+        case .windy: "Windy (°C)"
+        case .ventusky: "Ventusky (°C)"
+        case .weatherChannel: "The Weather Channel (°F)"
+        }
+    }
+
+    func page(latitude: Double, longitude: Double) -> URL {
+        let (lat, lon) = (Forecast.rounded(latitude), Forecast.rounded(longitude))
+        let address = switch self {
+        case .yr: "https://www.yr.no/en/forecast/daily-table/\(lat),\(lon)"
+        // Always N and E, with a minus sign for south and west: with S or W it shows another city.
+        case .meteoblue: "https://www.meteoblue.com/en/weather/week/\(lat)N\(lon)E"
+        case .windy: "https://www.windy.com/\(lat)/\(lon)"
+        case .ventusky: "https://www.ventusky.com/?p=\(lat);\(lon);8&l=temperature-2m"
+        case .weatherChannel: "https://weather.com/weather/today/l/\(lat),\(lon)"
+        }
+        return URL(string: address)!
+    }
+}
+
 nonisolated struct Forecast: Decodable, Equatable {
     struct Current: Decodable, Equatable {
         let temperature_2m: Double
@@ -16,13 +45,8 @@ nonisolated struct Forecast: Decodable, Equatable {
     let daily: Daily
 
     /// Two decimals is about 1 km: enough for weather without sending the exact position.
-    private static func rounded(_ value: Double) -> String {
+    static func rounded(_ value: Double) -> String {
         String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), value)
-    }
-
-    /// Full forecast for people, opened in the browser.
-    static func page(latitude: Double, longitude: Double) -> URL {
-        URL(string: "https://weather.com/weather/today/l/\(rounded(latitude)),\(rounded(longitude))")!
     }
 
     static func url(latitude: Double, longitude: Double) -> URL {
@@ -57,7 +81,7 @@ nonisolated struct Forecast: Decodable, Equatable {
 
 @Observable
 final class Weather: NSObject, CLLocationManagerDelegate {
-    enum State { case loading, denied, failed, loaded(Forecast, city: String?, page: URL) }
+    enum State { case loading, denied, failed, loaded(Forecast, city: String?, CLLocationCoordinate2D) }
 
     private(set) var state = State.loading
     private let manager = CLLocationManager()
@@ -99,7 +123,7 @@ final class Weather: NSObject, CLLocationManagerDelegate {
             request?.preferredLocale = Locale(identifier: "en")
             let places = try? await request?.mapItems
             state = .loaded(forecast, city: places?.first?.addressRepresentations?.cityName,
-                            page: Forecast.page(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude))
+                            location.coordinate)
             lastUpdate = .now
             isBusy = false
         } catch {

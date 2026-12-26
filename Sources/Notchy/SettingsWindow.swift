@@ -92,7 +92,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         content.sizingOptions = []
         window.contentViewController = content
         window.title = "Notchy Settings"
-        window.level = .floating
+        // Above the panel, which can overlap it on small screens.
+        window.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 2)
         window.hidesOnDeactivate = false
         window.canHide = false
         window.isReleasedWhenClosed = false

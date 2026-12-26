@@ -100,8 +100,8 @@ final class Spotify {
     }
 
     func launch() {
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.bundleID) else { return }
-        NSWorkspace.shared.open(url)
+        NSWorkspace.shared.open(NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.bundleID)
+            ?? URL(string: "https://www.spotify.com/download")!)
     }
 
     private var isRunning: Bool {

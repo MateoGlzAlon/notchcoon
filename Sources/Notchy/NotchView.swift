@@ -43,11 +43,20 @@ struct NotchView: View {
                     .frame(width: size.width, height: size.height)
                     .transition(.opacity)
             } else if controller.isNowPlaying, let track = controller.spotify.playingTrack {
-                HStack {
-                    Artwork(url: track.artwork, side: 22, radius: 6)
-                    Spacer()
-                    Equalizer().fixedSize()
+                // The camera housing hides the middle; the extra 16 pt keep the text off its edges.
+                HStack(spacing: layout.notch.width + 16) {
+                    HStack(spacing: 7) {
+                        Artwork(url: track.artwork, side: 22, radius: 6)
+                        Text(track.title).font(.system(size: 11, weight: .semibold))
+                        Spacer(minLength: 0)
+                    }
+                    HStack(spacing: 7) {
+                        Spacer(minLength: 0)
+                        Text(track.artist).font(.system(size: 11)).foregroundStyle(.secondary)
+                        Equalizer().fixedSize()
+                    }
                 }
+                .lineLimit(1)
                 .padding(.horizontal, 9)
                 .frame(width: size.width, height: size.height)
                 .transition(.opacity)
@@ -187,7 +196,10 @@ private struct MusicView: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(track.title).font(.ui(13, .semibold)).lineLimit(2)
-                    Text(track.artist).font(.ui(11)).foregroundStyle(.secondary).lineLimit(1)
+                    Text(track.artist).font(.ui(11)).lineLimit(1)
+                    if !track.album.isEmpty {
+                        Text(track.album).font(.ui(11)).foregroundStyle(.secondary).lineLimit(1)
+                    }
                     HStack(spacing: 4) {
                         IconButton("Previous", symbol: "backward.fill", size: sized(14), area: sized(28)) { spotify.send(.previous) }
                         IconButton(track.isPlaying ? "Pause" : "Play",

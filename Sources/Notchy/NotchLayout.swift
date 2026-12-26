@@ -15,7 +15,7 @@ nonisolated struct NotchLayout: Equatable {
     init?(screen: CGRect, topInset: CGFloat, left: CGRect?, right: CGRect?, scale: CGFloat = 1) {
         guard topInset > 0, let left, let right, right.minX > left.maxX else { return nil }
         notch = CGRect(x: left.maxX, y: screen.maxY - topInset, width: right.minX - left.maxX, height: topInset)
-        nowPlaying = notch.insetBy(dx: -38, dy: 0)
+        nowPlaying = notch.insetBy(dx: -130, dy: 0)
         let size = CGSize(width: Self.baseWidth * scale, height: topInset + 136 * scale)
         expanded = CGRect(x: notch.midX - size.width / 2, y: screen.maxY - size.height, width: size.width, height: size.height)
         clipboardHeight = 210 * scale

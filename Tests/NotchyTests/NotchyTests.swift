@@ -12,7 +12,7 @@ struct NotchLayoutTests {
             right: CGRect(x: 947.5, y: 1073.5, width: 762.5, height: 33.5)))
         #expect(layout.notch == CGRect(x: 762.5, y: 1073.5, width: 185, height: 33.5))
         #expect(layout.expanded.midX == layout.notch.midX)
-        #expect(layout.nowPlaying == CGRect(x: 724.5, y: 1073.5, width: 261, height: 33.5))
+        #expect(layout.nowPlaying == CGRect(x: 632.5, y: 1073.5, width: 445, height: 33.5))
         #expect(layout.expanded.maxY == screen.maxY)
         #expect(layout.expandedWithClipboard.maxY == screen.maxY)
         #expect(layout.expandedWithClipboard.contains(layout.expanded))

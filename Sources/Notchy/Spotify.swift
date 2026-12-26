@@ -7,6 +7,7 @@ final class Spotify {
         var isPlaying: Bool
         var title: String
         var artist: String
+        var album: String
         var artwork: URL?
     }
     enum State: Equatable { case closed, denied, stopped, failed, track(Track) }
@@ -23,7 +24,7 @@ final class Spotify {
         with timeout of 2 seconds
             tell application id "\(bundleID)"
                 if player state is stopped then return {}
-                return {player state is playing, name of current track, artist of current track, artwork url of current track}
+                return {player state is playing, name of current track, artist of current track, album of current track, artwork url of current track}
             end tell
         end timeout
         """)
@@ -41,12 +42,13 @@ final class Spotify {
         }
         var error: NSDictionary?
         guard let result = query?.executeAndReturnError(&error), error == nil else { return update(.failed) }
-        guard result.numberOfItems == 4 else { return update(.stopped) }
+        guard result.numberOfItems == 5 else { return update(.stopped) }
         update(.track(Track(
             isPlaying: result.atIndex(1)?.booleanValue ?? false,
             title: result.atIndex(2)?.stringValue ?? "",
             artist: result.atIndex(3)?.stringValue ?? "",
-            artwork: result.atIndex(4)?.stringValue.flatMap(URL.init(string:))
+            album: result.atIndex(4)?.stringValue ?? "",
+            artwork: result.atIndex(5)?.stringValue.flatMap(URL.init(string:))
         )))
     }
 

@@ -258,13 +258,22 @@ private struct ClipboardView: View {
             Notice(text: "Copy something and it will show up here")
         case .allowed:
             VStack(alignment: .leading, spacing: 4) {
-                Text("Clipboard").font(.ui(13, .semibold))
-                    .padding(.leading, 6)
-                    .frame(height: 22)
+                HStack {
+                    Text("Clipboard").font(.ui(13, .semibold))
+                    Spacer()
+                    if clipboard.needsPastePermission {
+                        Button("Copied. Allow Notchy to paste…") { openPrivacySettings("Privacy_Accessibility") }
+                            .buttonStyle(PressStyle())
+                            .font(.ui(11)).underline()
+                            .help("Turn on Notchy in Privacy & Security > Accessibility")
+                    }
+                }
+                .padding(.horizontal, 6)
+                .frame(height: 22)
                 ScrollView {
                     LazyVStack(spacing: 4) {
                         ForEach(clipboard.history.items) { item in
-                            Button { clipboard.copy(item) } label: {
+                            Button { withAnimation(.smooth(duration: 0.25)) { clipboard.paste(item) } } label: {
                                 ClipboardRow(item: item)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(.leading, 12)
@@ -274,7 +283,7 @@ private struct ClipboardView: View {
                                     .contentShape(.rect)
                             }
                             .buttonStyle(PressStyle())
-                            .help("Copy again")
+                            .help("Paste")
                             .overlay(alignment: .trailing) {
                                 IconButton("Delete", symbol: "xmark", size: 10) {
                                     withAnimation(.smooth(duration: 0.25)) { clipboard.remove(item) }

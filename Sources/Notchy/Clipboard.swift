@@ -99,6 +99,8 @@ final class Clipboard {
 
     private(set) var history = ClipboardHistory()
     private(set) var access = Access.notActivated
+    /// The last item was only copied, because macOS does not let Notchy press keys yet.
+    private(set) var needsPastePermission = false
     private let pasteboard = NSPasteboard.general
     private var lastChange = NSPasteboard.general.changeCount
     private static let activatedKey = "clipboardActivated"
@@ -120,10 +122,23 @@ final class Clipboard {
         updateAccess()
     }
 
-    func copy(_ item: ClipboardItem) {
+    /// Moves the item to the top and pastes it into the app in use, which keeps the keyboard focus when Notchy is clicked.
+    func paste(_ item: ClipboardItem) {
         guard item.write(to: pasteboard) else { return }
         lastChange = pasteboard.changeCount
         history.add(item)
+        // Asks only the first time; the item stays copied either way.
+        needsPastePermission = !CGPreflightPostEventAccess() && !CGRequestPostEventAccess()
+        if !needsPastePermission { Self.pressCommandV() }
+    }
+
+    /// shortcut: the key where V is on QWERTY keyboards, look it up in the current layout to support Dvorak
+    private static func pressCommandV() {
+        for isDown in [true, false] {
+            let event = CGEvent(keyboardEventSource: nil, virtualKey: 9, keyDown: isDown)
+            event?.flags = .maskCommand
+            event?.post(tap: .cghidEventTap)
+        }
     }
 
     func remove(_ item: ClipboardItem) { history.remove(item) }

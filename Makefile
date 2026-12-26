@@ -4,7 +4,7 @@ NAME := Notchy
 .PHONY: help build run renew update certificate stop test clean
 
 help: ## Show this list
-	@awk -F ':.*## ' '/^[a-z]+:.*## / { printf "  make %-7s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
+	@awk -F ':.*## ' '/^[a-z]+:.*## / { printf "  make %-11s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
 build: ## Build and sign Notchy.app
 	./build.sh
@@ -22,9 +22,10 @@ update: ## Download the latest version and install it
 
 certificate: ## Sign with your own certificate, so no other program can use the permissions of Notchy
 	./certificate.sh
+	$(MAKE) renew
 	$(MAKE) stop
 	tccutil reset All dev.notchy.app
-	$(MAKE) renew
+	open /Applications/$(NAME).app
 
 stop: ## Quit Notchy (its clipboard history is lost)
 	@pkill -x $(NAME) || true

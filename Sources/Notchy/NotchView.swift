@@ -89,6 +89,7 @@ struct NotchView: View {
                 if preferences.showsWeather {
                     WeatherView(weather: controller.weather)
                         .frame(maxWidth: preferences.showsMusic ? sized(116) : .infinity)
+                        .onAppear(perform: controller.weather.refreshIfStale)
                 }
                 if !preferences.showsMusic, !preferences.showsWeather {
                     Notice(text: "Choose what to show in Settings", action: ("Settings", controller.openSettings))

@@ -27,20 +27,32 @@ final class LoginItem {
 
 final class SettingsWindow {
     private let loginItem = LoginItem()
-    private lazy var window: NSWindow = {
+    private var window: NSWindow?
+
+    var isVisible: Bool { window?.isVisible ?? false }
+
+    /// Beside the panel, so the changes can be seen while they are made.
+    func show(beside notch: CGRect, on visibleFrame: CGRect) {
+        loginItem.refresh()
+        let window = window ?? makeWindow()
+        self.window = window
+        if !window.isVisible {
+            let widestPanel = NotchLayout.baseWidth * Preferences.Size.large.scale
+            window.setFrameTopLeftPoint(CGPoint(
+                x: min(notch.midX + widestPanel / 2 + 16, visibleFrame.maxX - window.frame.width),
+                y: visibleFrame.maxY - 16))
+        }
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    private func makeWindow() -> NSWindow {
         let window = NSWindow(contentViewController: NSHostingController(
             rootView: SettingsView(preferences: .shared, loginItem: loginItem)))
         window.title = "Notchy Settings"
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
-        window.center()
         return window
-    }()
-
-    func show() {
-        loginItem.refresh()
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
     }
 }
 

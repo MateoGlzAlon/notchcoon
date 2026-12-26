@@ -57,6 +57,13 @@ final class NotchController {
                         scale: Preferences.shared.size.scale)
         }.first
         guard new != layout else { return }
+        if let new, isOpen, settings.isVisible, let panel, let view = panel.contentView as? NotchHostingView {
+            // Resize in place, so the change is visible from the settings window.
+            layout = new
+            view.rootView = NotchView(controller: self, layout: new)
+            panel.setFrame(new.expandedWithClipboard, display: true)
+            return
+        }
         cancelTasks()
         isOpen = false
         isClipboardOpen = false
@@ -97,17 +104,18 @@ final class NotchController {
         withAnimation(animation) { isOpen = true }
         weather.refreshIfStale()
         if Preferences.shared.showsMusic { Task { await spotify.refresh() } }
-        tasks = [Task { await closeWhenPointerLeaves(layout, hasEntered: hovered) }]
+        tasks = [Task { await closeWhenPointerLeaves(hasEntered: hovered) }]
     }
 
-    private func closeWhenPointerLeaves(_ layout: NotchLayout, hasEntered: Bool) async {
+    private func closeWhenPointerLeaves(hasEntered: Bool) async {
         // Opened without the mouse, it stays open until the pointer has been inside once.
         var hasEntered = hasEntered
         var misses = 0
         while misses < 2 {
             do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+            guard let layout else { return }
             let area = isClipboardOpen ? layout.expandedWithClipboard : layout.expanded
-            if NotchLayout.contains(NSEvent.mouseLocation, in: area) {
+            if settings.isVisible || NotchLayout.contains(NSEvent.mouseLocation, in: area) {
                 hasEntered = true
                 misses = 0
             } else if hasEntered {
@@ -161,8 +169,8 @@ final class NotchController {
     }
 
     func openSettings() {
-        close()
-        settings.show()
+        guard let layout, let screen = panel?.screen else { return }
+        settings.show(beside: layout.notch, on: screen.visibleFrame)
     }
 
     func toggleClipboard() {

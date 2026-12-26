@@ -25,7 +25,7 @@ final class LoginItem {
     func refresh() { status = SMAppService.mainApp.status }
 }
 
-final class SettingsWindow {
+final class SettingsWindow: NSObject, NSWindowDelegate {
     private let loginItem = LoginItem()
     private var window: NSWindow?
 
@@ -42,16 +42,23 @@ final class SettingsWindow {
                 x: min(notch.midX + widestPanel / 2 + 16, visibleFrame.maxX - window.frame.width),
                 y: visibleFrame.maxY - 16))
         }
-        NSApp.activate()
         window.makeKeyAndOrderFront(nil)
     }
 
+    /// Clicking anywhere else closes it, and the notch folds with it.
+    func windowDidResignKey(_ notification: Notification) { window?.close() }
+
     private func makeWindow() -> NSWindow {
-        let window = NSWindow(contentViewController: NSHostingController(
-            rootView: SettingsView(preferences: .shared, loginItem: loginItem)))
+        // Takes the keyboard focus without activating Notchy, which macOS may refuse for an app without a Dock icon.
+        let window = NSPanel(contentRect: .zero, styleMask: [.titled, .closable, .nonactivatingPanel],
+                             backing: .buffered, defer: false)
+        window.contentViewController = NSHostingController(
+            rootView: SettingsView(preferences: .shared, loginItem: loginItem))
         window.title = "Notchy Settings"
-        window.styleMask = [.titled, .closable]
+        window.level = .floating
+        window.hidesOnDeactivate = false
         window.isReleasedWhenClosed = false
+        window.delegate = self
         return window
     }
 }

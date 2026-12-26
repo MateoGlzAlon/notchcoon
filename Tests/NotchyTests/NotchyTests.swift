@@ -214,6 +214,11 @@ struct ColorEditorTests {
 }
 
 struct ForecastTests {
+    @Test func pageUsesTheRoundedPosition() {
+        #expect(Forecast.page(latitude: 40.41678, longitude: -3.70379).absoluteString
+            == "https://weather.com/weather/today/l/40.42,-3.70")
+    }
+
     @Test func decodesOpenMeteo() throws {
         let json = """
             {"current":{"time":"2026-12-26T18:45","interval":900,"temperature_2m":8.5,"weather_code":1,"is_day":0},

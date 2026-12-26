@@ -15,9 +15,17 @@ nonisolated struct Forecast: Decodable, Equatable {
     let current: Current
     let daily: Daily
 
+    /// Two decimals is about 1 km: enough for weather without sending the exact position.
+    private static func rounded(_ value: Double) -> String {
+        String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), value)
+    }
+
+    /// Full forecast for people, opened in the browser.
+    static func page(latitude: Double, longitude: Double) -> URL {
+        URL(string: "https://weather.com/weather/today/l/\(rounded(latitude)),\(rounded(longitude))")!
+    }
+
     static func url(latitude: Double, longitude: Double) -> URL {
-        // Two decimals is about 1 km: enough for weather without sending the exact position.
-        func rounded(_ value: Double) -> String { String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), value) }
         var parts = URLComponents(string: "https://api.open-meteo.com/v1/forecast")!
         parts.queryItems = [
             .init(name: "latitude", value: rounded(latitude)),
@@ -49,7 +57,7 @@ nonisolated struct Forecast: Decodable, Equatable {
 
 @Observable
 final class Weather: NSObject, CLLocationManagerDelegate {
-    enum State { case loading, denied, failed, loaded(Forecast, city: String?) }
+    enum State { case loading, denied, failed, loaded(Forecast, city: String?, page: URL) }
 
     private(set) var state = State.loading
     private let manager = CLLocationManager()
@@ -90,7 +98,8 @@ final class Weather: NSObject, CLLocationManagerDelegate {
             let request = MKReverseGeocodingRequest(location: location)
             request?.preferredLocale = Locale(identifier: "en")
             let places = try? await request?.mapItems
-            state = .loaded(forecast, city: places?.first?.addressRepresentations?.cityName)
+            state = .loaded(forecast, city: places?.first?.addressRepresentations?.cityName,
+                            page: Forecast.page(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude))
             lastUpdate = .now
             isBusy = false
         } catch {

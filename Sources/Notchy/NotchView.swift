@@ -214,8 +214,13 @@ private struct MusicView: View {
                    action: ("Open Settings", { openPrivacySettings("Privacy_Automation") }))
         case .track(let track):
             HStack(spacing: 14) {
-                Artwork(image: spotify.cover, side: sized(92), radius: 16)
-                    .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
+                Button(action: spotify.launch) {
+                    Artwork(image: spotify.cover, side: sized(92), radius: 16)
+                        .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel("Open Spotify")
+                .help("Open Spotify")
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(track.title).font(.ui(13, .semibold)).lineLimit(2)
@@ -324,20 +329,28 @@ private struct WeatherView: View {
         case .denied:
             Notice(text: "No location access",
                    action: ("Open Settings", { openPrivacySettings("Privacy_LocationServices") }))
-        case .loaded(let forecast, let city):
+        case .loaded(let forecast, let city, let page):
             let summary = forecast.summary
             VStack(spacing: 3) {
-                if let city { Text(city).font(.ui(10)).lineLimit(1) }
-                HStack(spacing: 6) {
-                    // The colored symbols have white clouds, invisible on a light background.
-                    Image(systemName: summary.symbol).symbolRenderingMode(colorScheme == .dark ? .multicolor : .hierarchical).font(.ui(17))
-                    Text(degrees(forecast.current.temperature_2m)).font(.ui(30, .light)).monospacedDigit()
+                Button { NSWorkspace.shared.open(page) } label: {
+                    VStack(spacing: 3) {
+                        if let city { Text(city).font(.ui(10)).lineLimit(1) }
+                        HStack(spacing: 6) {
+                            // The colored symbols have white clouds, invisible on a light background.
+                            Image(systemName: summary.symbol).symbolRenderingMode(colorScheme == .dark ? .multicolor : .hierarchical).font(.ui(17))
+                            Text(degrees(forecast.current.temperature_2m)).font(.ui(30, .light)).monospacedDigit()
+                        }
+                        Text(summary.text).font(.ui(10))
+                        if let high = forecast.daily.temperature_2m_max.first, let low = forecast.daily.temperature_2m_min.first {
+                            Text("↑\(degrees(high)) ↓\(degrees(low))").font(.ui(10)).dimmed()
+                                .accessibilityLabel("High \(degrees(high)), low \(degrees(low))")
+                        }
+                    }
+                    .contentShape(.rect)
                 }
-                Text(summary.text).font(.ui(10))
-                if let high = forecast.daily.temperature_2m_max.first, let low = forecast.daily.temperature_2m_min.first {
-                    Text("↑\(degrees(high)) ↓\(degrees(low))").font(.ui(10)).dimmed()
-                        .accessibilityLabel("High \(degrees(high)), low \(degrees(low))")
-                }
+                .buttonStyle(PressStyle())
+                .accessibilityHint("Opens the full forecast")
+                .help("Open the full forecast")
                 // Open-Meteo's licence (CC BY 4.0) requires attribution.
                 Link("Open-Meteo", destination: URL(string: "https://open-meteo.com/")!)
                     .font(.ui(9)).dimmed()

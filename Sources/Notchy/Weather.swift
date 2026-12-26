@@ -136,13 +136,15 @@ final class Weather: NSObject, CLLocationManagerDelegate {
             let (data, response) = try await URLSession.shared.data(from: url)
             guard (response as? HTTPURLResponse)?.statusCode == 200 else { return fail(for: place) }
             let forecast = try JSONDecoder().decode(Forecast.self, from: data)
+            // Another place may have been chosen in the meantime: then the old position must not be looked up.
+            guard place == Preferences.shared.weatherPlace else { return }
             var city = place?.name
             if city == nil {
                 let request = MKReverseGeocodingRequest(location: location)
                 request?.preferredLocale = Locale(identifier: "en")
                 city = try? await request?.mapItems.first?.addressRepresentations?.cityName
             }
-            // Another place may have been chosen in the meantime.
+            // Or during the lookup.
             guard place == Preferences.shared.weatherPlace else { return }
             state = .loaded(forecast, city: city, location.coordinate)
             lastUpdate = .now

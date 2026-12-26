@@ -125,13 +125,13 @@ nonisolated struct Style: Codable, Equatable {
 
 extension View {
     /// Background, border and text color of one card of the open panel.
-    func card(_ style: Style, in shape: some InsettableShape) -> some View {
+    func card(_ style: Style, in shape: some InsettableShape, showsBorder: Bool = true) -> some View {
         foregroundStyle(style.text.color)
             .tint(style.accent.color)
             .environment(\.colorScheme, style.text.isLight ? .dark : .light)
             .background(style.fill, in: shape)
             .overlay {
-                if style.hasBorder { shape.strokeBorder(style.accent.color.opacity(0.7), lineWidth: 1.5).allowsHitTesting(false) }
+                if style.hasBorder { shape.strokeBorder(style.accent.color.opacity(showsBorder ? 0.7 : 0), lineWidth: 1.5).allowsHitTesting(false) }
             }
             .glassEffect(style.glass, in: shape)
     }

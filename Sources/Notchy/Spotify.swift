@@ -14,9 +14,11 @@ final class Spotify {
     enum Command: String { case playpause, next = "next track", previous = "previous track" }
 
     private(set) var state = State.closed
-    /// Average color of the current album cover, kept up to date only while the style uses it.
+    /// Kept here, so opening and closing the panel never loads it again.
+    private(set) var cover: NSImage?
+    /// Average color of the cover.
     private(set) var coverColor: RGB?
-    private var coverColorURL: URL?
+    private var coverURL: URL?
 
     var playingTrack: Track? {
         if case .track(let track) = state, track.isPlaying { track } else { nil }
@@ -38,15 +40,21 @@ final class Spotify {
         isRefreshing = true
         defer { isRefreshing = false }
         await readTrack()
-        await updateCoverColor()
+        updateCover()
     }
 
-    private func updateCoverColor() async {
-        guard Preferences.shared.style.matchesCover, case .track(let track) = state, let url = track.artwork,
-              url != coverColorURL else { return }
-        guard let (data, _) = try? await URLSession.shared.data(from: url) else { return }
-        coverColorURL = url
-        coverColor = RGB(averageOf: data)
+    private func updateCover() {
+        guard case .track(let track) = state, track.artwork != coverURL else { return }
+        coverURL = track.artwork
+        Task {
+            var data: Data?
+            if let url = track.artwork { data = try? await URLSession.shared.data(from: url).0 }
+            guard coverURL == track.artwork else { return }
+            cover = data.flatMap(NSImage.init(data:))
+            coverColor = data.flatMap(RGB.init(averageOf:))
+            // Tried again on the next refresh.
+            if cover == nil { coverURL = nil }
+        }
     }
 
     private func readTrack() async {

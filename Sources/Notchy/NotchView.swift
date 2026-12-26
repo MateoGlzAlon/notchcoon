@@ -9,6 +9,14 @@ private extension Font {
     }
 }
 
+private extension AnyTransition {
+    /// The old content leaves before the new one arrives, so they never overlap.
+    static func fade(in duration: Double, after delay: Double, out: Double) -> AnyTransition {
+        .asymmetric(insertion: .opacity.animation(.easeOut(duration: duration).delay(delay)),
+                    removal: .opacity.animation(.easeOut(duration: out)))
+    }
+}
+
 struct NotchView: View {
     let controller: NotchController
     let layout: NotchLayout
@@ -29,8 +37,6 @@ struct NotchView: View {
 
     private var style: Style { Preferences.shared.style.resolved(cover: controller.spotify.coverColor) }
 
-    private static let closedStyle = Style(material: .solid)
-
     private var mainCard: some View {
         let isOpen = controller.isOpen
         let closedSize = layout.closed(sideWidth: controller.sideWidth).size
@@ -41,12 +47,12 @@ struct NotchView: View {
             if isOpen {
                 content
                     .frame(width: size.width, height: size.height)
-                    .transition(.opacity)
+                    .transition(.fade(in: 0.25, after: 0.08, out: 0.12))
             } else if controller.sideWidth > 0, let track = controller.spotify.playingTrack {
                 // The camera housing hides the middle; the extra 16 pt keep the text off its edges.
                 HStack(spacing: layout.notch.width + 16) {
                     HStack(spacing: 7) {
-                        Artwork(url: track.artwork, side: 22, radius: 6)
+                        Artwork(image: controller.spotify.cover, side: 22, radius: 6)
                         Text(track.title).font(Font(NotchLayout.titleFont))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -59,25 +65,28 @@ struct NotchView: View {
                 .lineLimit(1)
                 .padding(.horizontal, 9)
                 .frame(width: size.width, height: size.height)
-                .transition(.opacity)
+                .foregroundStyle(.white)
+                .environment(\.colorScheme, .dark)
+                .transition(.fade(in: 0.2, after: 0.15, out: 0.08))
                 .accessibilityElement()
                 .accessibilityLabel("Now playing: \(track.title), \(track.artist)")
             }
         }
         .frame(width: size.width, height: size.height, alignment: .top)
-        .background {
-            if !isOpen {
-                Color.black
-            } else if style.blendsIntoNotch {
+        .background(alignment: .top) {
+            // Always there and only faded, so the material never changes at once.
+            if style.blendsIntoNotch {
                 // Solid black beside the camera, so the panel seems to flow out of the notch.
                 LinearGradient(stops: [
-                    .init(color: .black, location: 0.5 * layout.notch.height / size.height),
-                    .init(color: .black.opacity(0), location: (layout.notch.height + 16) / size.height),
+                    .init(color: .black, location: 0.5 * layout.notch.height / layout.expanded.height),
+                    .init(color: .black.opacity(0), location: (layout.notch.height + 16) / layout.expanded.height),
                 ], startPoint: .top, endPoint: .bottom)
+                .frame(height: layout.expanded.height)
             }
         }
+        .background(.black.opacity(isOpen ? 0 : 1))
         .clipShape(shape)
-        .card(isOpen ? style : Self.closedStyle, in: shape)
+        .card(style, in: shape, showsBorder: isOpen)
     }
 
     private var content: some View {
@@ -168,14 +177,18 @@ private func openPrivacySettings(_ pane: String) {
 }
 
 private struct Artwork: View {
-    let url: URL?
+    let image: NSImage?
     let side: CGFloat
     let radius: CGFloat
 
     var body: some View {
-        AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: {
-            Image(systemName: "music.note").font(.system(size: side / 4)).frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.foreground.opacity(0.1))
+        Group {
+            if let image {
+                Image(nsImage: image).resizable().scaledToFill()
+            } else {
+                Image(systemName: "music.note").font(.system(size: side / 4)).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(.foreground.opacity(0.1))
+            }
         }
         .frame(width: side, height: side)
         .clipShape(.rect(cornerRadius: Preferences.shared.style.hasRoundCover ? side / 2 : radius, style: .continuous))
@@ -196,7 +209,7 @@ private struct MusicView: View {
                    action: ("Open Settings", { openPrivacySettings("Privacy_Automation") }))
         case .track(let track):
             HStack(spacing: 14) {
-                Artwork(url: track.artwork, side: sized(92), radius: 16)
+                Artwork(image: spotify.cover, side: sized(92), radius: 16)
                     .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
 
                 VStack(alignment: .leading, spacing: 3) {

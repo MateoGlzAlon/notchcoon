@@ -27,13 +27,21 @@ While music plays, the closed notch shows the song and the artist:
    ./build.sh
    ```
 
-2. Open it:
+2. Add it to your Applications folder:
 
    ```bash
-   open Notchy.app
+   ditto Notchy.app /Applications/Notchy.app
    ```
 
-Notchy has no Dock icon and no window: it lives in the notch. To keep it, move `Notchy.app` to your Applications folder.
+3. Open it:
+
+   ```bash
+   open /Applications/Notchy.app
+   ```
+
+Notchy has no Dock icon and no window: it lives in the notch.
+
+To update it, run `git pull`, `make build` and `make stop`, and repeat steps 2 and 3.
 
 ## How to use it
 

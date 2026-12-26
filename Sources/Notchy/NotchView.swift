@@ -63,7 +63,8 @@ struct NotchView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 7) {
                         Text(track.artist).font(.system(size: 11)).foregroundStyle(.secondary)
-                        Equalizer(color: style.accent.nsColor).fixedSize()
+                        // The closed notch is always black, where a dark accent would not be seen.
+                        Equalizer(color: style.accent.contrast(with: RGB(0)) < 3 ? .white : style.accent.nsColor).fixedSize()
                     }
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 }

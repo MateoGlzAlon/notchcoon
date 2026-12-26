@@ -1,21 +1,38 @@
 import SwiftUI
 
 struct ClockView: View {
+    var nextMeeting: Meeting?
+    var onOpen: () -> Void = {}
+
     var body: some View {
-        TimelineView(.everyMinute) { context in
-            VStack(spacing: 8) {
-                Text(ClockText.date(context.date)).font(.ui(12, .semibold))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 5)
-                    .background(.tint.opacity(0.22), in: .capsule)
-                Text(ClockText.time(context.date)).font(.ui(36, .bold)).monospacedDigit()
-                    .foregroundStyle(.tint)
+        Button(action: onOpen) {
+            TimelineView(.everyMinute) { context in
+                VStack(spacing: 8) {
+                    Text(ClockText.date(context.date)).font(.ui(12, .semibold))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 5)
+                        .background(.tint.opacity(0.22), in: .capsule)
+                    Text(ClockText.time(context.date)).font(.ui(36, .bold)).monospacedDigit()
+                        .foregroundStyle(.tint)
+                    if let nextMeeting, nextMeeting.isNear(at: context.date), let countdown = nextMeeting.countdown(at: context.date) {
+                        HStack(spacing: 3) {
+                            Text(nextMeeting.title)
+                            // A long title must not hide it.
+                            Text(countdown).fixedSize()
+                        }
+                        .font(.ui(10)).minimumScaleFactor(1)
+                    }
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(.rect)
+                .accessibilityElement(children: .combine)
             }
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .frame(maxHeight: .infinity)
-            .accessibilityElement(children: .combine)
         }
+        .buttonStyle(PressStyle())
+        .accessibilityHint("Shows your next meetings")
+        .help("Show your next meetings")
     }
 }
 

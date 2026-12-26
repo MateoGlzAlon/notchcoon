@@ -167,6 +167,34 @@ struct StyleTests {
     }
 }
 
+struct ColorEditorTests {
+    @Test(arguments: [0xFF0000, 0x30D158, 0x5E5CE6, 0xFFFFFF, 0x808080] as [UInt32])
+    func wheelPositionLeadsBackToTheColor(hex: UInt32) {
+        let original = HSB(RGB(hex))
+        var picked = original
+        picked.pick(original.position(diameter: 140), diameter: 140)
+        #expect(abs(picked.saturation - original.saturation) < 0.001)
+        let a = picked.rgb, b = RGB(hex)
+        #expect(abs(a.red - b.red) < 0.01 && abs(a.green - b.green) < 0.01 && abs(a.blue - b.blue) < 0.01)
+    }
+
+    @Test func outsideTheWheelIsFullSaturation() {
+        var hsb = HSB(RGB(0xFFFFFF))
+        hsb.pick(CGPoint(x: 500, y: 70), diameter: 140)
+        #expect(hsb.saturation == 1 && hsb.hue == 0)
+    }
+
+    @Test func hueSurvivesGoingThroughBlack() {
+        let editor = ColorEditor()
+        var hsb = HSB(RGB(0x0000FF))
+        hsb.brightness = 0
+        let black = editor.picked(hsb)
+        #expect(black == RGB(0x000000))
+        #expect(editor.hsb(for: black).hue == hsb.hue)
+        #expect(editor.hsb(for: RGB(0xFF0000)).hue != hsb.hue)
+    }
+}
+
 struct ForecastTests {
     @Test func decodesOpenMeteo() throws {
         let json = """

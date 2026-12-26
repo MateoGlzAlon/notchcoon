@@ -2,6 +2,7 @@ import SwiftUI
 
 struct StyleSettings: View {
     @Bindable var preferences: Preferences
+    let colorEditor: ColorEditor
 
     var body: some View {
         Form {
@@ -29,18 +30,18 @@ struct StyleSettings: View {
                 }
                 Toggle("Colors from the album cover", isOn: $preferences.style.matchesCover)
                 Group {
-                    ColorPicker("Color", selection: color(\.background), supportsOpacity: false)
+                    colorRow("Color", \.background)
                     Toggle("Gradient", isOn: $preferences.style.usesGradient)
                     if preferences.style.usesGradient {
-                        ColorPicker("Bottom color", selection: color(\.secondBackground), supportsOpacity: false)
+                        colorRow("Bottom color", \.secondBackground)
                     }
                 }
                 .disabled(preferences.style.matchesCover)
             }
             Section("Text and accents") {
                 Group {
-                    ColorPicker("Text", selection: color(\.text), supportsOpacity: false)
-                    ColorPicker("Accent", selection: color(\.accent), supportsOpacity: false)
+                    colorRow("Text", \.text)
+                    colorRow("Accent", \.accent)
                 }
                 .disabled(preferences.style.matchesCover)
                 Picker("Font", selection: $preferences.style.typeface) {
@@ -68,12 +69,8 @@ struct StyleSettings: View {
         .formStyle(.grouped)
     }
 
-    private func color(_ path: WritableKeyPath<Style, RGB>) -> Binding<Color> {
-        Binding {
-            preferences.style[keyPath: path].color
-        } set: { new in
-            if let rgb = RGB(NSColor(new)) { preferences.style[keyPath: path] = rgb }
-        }
+    private func colorRow(_ title: String, _ path: WritableKeyPath<Style, RGB>) -> ColorRow {
+        ColorRow(title: title, path: path, preferences: preferences, editor: colorEditor)
     }
 }
 

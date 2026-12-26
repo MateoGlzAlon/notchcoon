@@ -27,6 +27,7 @@ final class LoginItem {
 
 final class SettingsWindow: NSObject, NSWindowDelegate {
     private let loginItem = LoginItem()
+    private let colorEditor = ColorEditor()
     private var window: NSWindow?
 
     var isVisible: Bool { window?.isVisible ?? false }
@@ -46,41 +47,19 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     }
 
     /// Clicking anywhere else closes it, and the notch folds with it.
-    func windowDidResignKey(_ notification: Notification) { closeUnlessStillInUse() }
-
-    func windowWillClose(_ notification: Notification) {
-        if NSColorPanel.sharedColorPanelExists { NSColorPanel.shared.close() }
-    }
-
-    /// The color picker is a window of its own, so using it takes the focus from the settings.
-    private func closeUnlessStillInUse() {
-        Task {
-            // The next window gets the focus a moment after this one loses it.
-            try? await Task.sleep(for: .milliseconds(100))
-            guard let window, window.isVisible, !window.isKeyWindow else { return }
-            if NSColorPanel.sharedColorPanelExists, NSColorPanel.shared.isKeyWindow { return }
-            window.close()
-        }
-    }
-
-    @objc private func colorPanelDidResignKey() { closeUnlessStillInUse() }
+    func windowDidResignKey(_ notification: Notification) { window?.close() }
 
     private func makeWindow() -> NSWindow {
         // Takes the keyboard focus without activating Notchy, which macOS may refuse for an app without a Dock icon.
         let window = NSPanel(contentRect: .zero, styleMask: [.titled, .closable, .nonactivatingPanel],
                              backing: .buffered, defer: false)
         window.contentViewController = NSHostingController(
-            rootView: SettingsView(preferences: .shared, loginItem: loginItem))
+            rootView: SettingsView(preferences: .shared, loginItem: loginItem, colorEditor: colorEditor))
         window.title = "Notchy Settings"
         window.level = .floating
         window.hidesOnDeactivate = false
         window.isReleasedWhenClosed = false
         window.delegate = self
-        let colorPanel = NSColorPanel.shared
-        colorPanel.level = .floating
-        colorPanel.hidesOnDeactivate = false
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(colorPanelDidResignKey), name: NSWindow.didResignKeyNotification, object: colorPanel)
         return window
     }
 }
@@ -88,11 +67,12 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 struct SettingsView: View {
     let preferences: Preferences
     let loginItem: LoginItem
+    let colorEditor: ColorEditor
 
     var body: some View {
         TabView {
             Tab("General", systemImage: "gearshape") { GeneralSettings(preferences: preferences, loginItem: loginItem) }
-            Tab("Style", systemImage: "paintpalette") { StyleSettings(preferences: preferences) }
+            Tab("Style", systemImage: "paintpalette") { StyleSettings(preferences: preferences, colorEditor: colorEditor) }
         }
         .frame(width: 460, height: 620)
     }

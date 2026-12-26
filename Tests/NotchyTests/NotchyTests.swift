@@ -114,7 +114,10 @@ struct PreferencesTests {
         first.onSizeChange = { sizeChanges += 1 }
         first.size = .large
         first.style = try #require(Style.presets.last).style
+        #expect(first.isWide)
         first.showsWeather = false
+        #expect(!first.isWide)
+        first.showsClock = false
         first.showsNowPlaying = false
         #expect(first.weatherSite == .yr)
         first.weatherSite = .windy
@@ -125,8 +128,9 @@ struct PreferencesTests {
         #expect(!first.hasChanges)
         let second = Preferences(defaults: defaults)
         #expect(second.size == .large && second.style == first.style && !second.showsWeather && !second.showsNowPlaying && second.historyLimit == 50)
-        #expect(second.weatherSite == .windy)
-        #expect(sizeChanges == 1)
+        #expect(second.weatherSite == .windy && !second.showsClock)
+        // The size, and one column less.
+        #expect(sizeChanges == 2)
     }
 
     @Test func discardGoesBackToWhatWasSaved() throws {
@@ -224,6 +228,17 @@ struct ColorEditorTests {
         #expect(black == RGB(0x000000))
         #expect(editor.hsb(for: black).hue == hsb.hue)
         #expect(editor.hsb(for: RGB(0xFF0000)).hue != hsb.hue)
+    }
+}
+
+struct ClockTests {
+    @Test func followsTheChosenHours() throws {
+        let zone = try #require(TimeZone(identifier: "Europe/Madrid"))
+        let evening = Date(timeIntervalSince1970: 1_798_311_900)  // 2026-12-26 20:05 in Madrid
+        #expect(ClockText.time(evening, hourCycle: .zeroToTwentyThree, timeZone: zone) == "20:05")
+        #expect(ClockText.time(evening, hourCycle: .oneToTwelve, timeZone: zone) == "8:05")
+        #expect(ClockText.date(evening, timeZone: zone) == "Sat 26 Dec")
+        #expect(ClockText.time(evening - 11 * 3600, hourCycle: .zeroToTwentyThree, timeZone: zone) == "09:05")
     }
 }
 

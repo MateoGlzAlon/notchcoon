@@ -56,7 +56,7 @@ final class NotchController {
         let new = NSScreen.screens.lazy.compactMap {
             NotchLayout(screen: $0.frame, topInset: $0.safeAreaInsets.top,
                         left: $0.auxiliaryTopLeftArea, right: $0.auxiliaryTopRightArea,
-                        scale: Preferences.shared.size.scale)
+                        scale: Preferences.shared.size.scale, isWide: Preferences.shared.isWide)
         }.first
         guard new != layout else { return }
         if let new, isOpen, settings.isVisible, let panel, let view = panel.contentView as? NotchHostingView {

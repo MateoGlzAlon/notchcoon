@@ -47,7 +47,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         self.window = window
         if !window.isVisible {
             loginItem.reset()
-            let widestPanel = NotchLayout.baseWidth * Preferences.Size.large.scale
+            let widestPanel = NotchLayout.wideWidth * Preferences.Size.large.scale
             window.setFrameTopLeftPoint(CGPoint(
                 x: min(notch.midX + widestPanel / 2 + 16, visibleFrame.maxX - window.frame.width),
                 y: visibleFrame.maxY - 16))
@@ -138,6 +138,7 @@ private struct GeneralSettings: View {
                     ForEach(WeatherSite.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
                 .disabled(!preferences.showsWeather)
+                Toggle("Date and time", isOn: $preferences.showsClock)
             }
             Section("Clipboard") {
                 Toggle("Save what I copy", isOn: $preferences.savesClipboard)

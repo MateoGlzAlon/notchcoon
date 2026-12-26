@@ -8,12 +8,14 @@ nonisolated struct NotchLayout: Equatable {
     let expandedWithClipboard: CGRect
     static let gap: CGFloat = 8
     static let baseWidth: CGFloat = 460
+    /// With room for music, weather and clock side by side.
+    static let wideWidth: CGFloat = 590
     let clipboardHeight: CGFloat
 
-    init?(screen: CGRect, topInset: CGFloat, left: CGRect?, right: CGRect?, scale: CGFloat = 1) {
+    init?(screen: CGRect, topInset: CGFloat, left: CGRect?, right: CGRect?, scale: CGFloat = 1, isWide: Bool = false) {
         guard topInset > 0, let left, let right, right.minX > left.maxX else { return nil }
         notch = CGRect(x: left.maxX, y: screen.maxY - topInset, width: right.minX - left.maxX, height: topInset)
-        let size = CGSize(width: Self.baseWidth * scale, height: topInset + 136 * scale)
+        let size = CGSize(width: (isWide ? Self.wideWidth : Self.baseWidth) * scale, height: topInset + 136 * scale)
         expanded = CGRect(x: notch.midX - size.width / 2, y: screen.maxY - size.height, width: size.width, height: size.height)
         clipboardHeight = 210 * scale
         let extra = Self.gap + clipboardHeight

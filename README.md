@@ -2,9 +2,9 @@
 
 # Notchy
 
-Notchy turns the notch of your MacBook into something useful. Move the pointer over it and a panel opens with your Spotify music, the weather and the last things you copied.
+Notchy turns the notch of your MacBook into something useful. Move the pointer over it and a panel opens with your Spotify music, the weather, the date and time, and the last things you copied.
 
-![Open panel with music, weather and clipboard](Assets/open.png)
+![Open panel with music, weather, date and time, and clipboard](Assets/open.png)
 
 While music plays, the closed notch shows the song and the artist:
 

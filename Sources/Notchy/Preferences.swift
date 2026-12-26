@@ -24,8 +24,12 @@ final class Preferences {
         var showsNowPlaying = true
         var showsWeather = true
         var weatherSite = WeatherSite.yr
+        var showsClock = true
         var savesClipboard = true
         var historyLimit = 20
+
+        /// All three columns need a wider panel.
+        var isWide: Bool { showsMusic && showsWeather && showsClock }
     }
 
     static let shared = Preferences()
@@ -34,7 +38,7 @@ final class Preferences {
     private(set) var saved: Values
     /// What the panel shows, and what the settings window edits.
     private var preview: Values {
-        didSet { if preview.size != oldValue.size { onSizeChange() } }
+        didSet { if preview.size != oldValue.size || preview.isWide != oldValue.isWide { onSizeChange() } }
     }
 
     @ObservationIgnored var onSizeChange: () -> Void = {}
@@ -54,11 +58,14 @@ final class Preferences {
         read("showsMusic", \.showsMusic)
         read("showsNowPlaying", \.showsNowPlaying)
         read("showsWeather", \.showsWeather)
+        read("showsClock", \.showsClock)
         read("savesClipboard", \.savesClipboard)
         if let limit = defaults.object(forKey: "historyLimit") as? Int { values.historyLimit = max(1, limit) }
         saved = values
         preview = values
     }
+
+    var isWide: Bool { preview.isWide }
 
     subscript<Value>(dynamicMember path: WritableKeyPath<Values, Value>) -> Value {
         get { preview[keyPath: path] }
@@ -73,6 +80,7 @@ final class Preferences {
         defaults.set(preview.showsMusic, forKey: "showsMusic")
         defaults.set(preview.showsNowPlaying, forKey: "showsNowPlaying")
         defaults.set(preview.showsWeather, forKey: "showsWeather")
+        defaults.set(preview.showsClock, forKey: "showsClock")
         defaults.set(preview.weatherSite.rawValue, forKey: "weatherSite")
         defaults.set(preview.savesClipboard, forKey: "savesClipboard")
         defaults.set(preview.historyLimit, forKey: "historyLimit")

@@ -62,7 +62,7 @@ final class Weather: NSObject, CLLocationManagerDelegate {
     }
 
     func refreshIfStale() {
-        guard !isBusy, Date.now.timeIntervalSince(lastUpdate) > 30 * 60 else { return }
+        guard Preferences.shared.showsWeather, !isBusy, Date.now.timeIntervalSince(lastUpdate) > 30 * 60 else { return }
         switch manager.authorizationStatus {
         case .notDetermined: manager.requestWhenInUseAuthorization()
         case .denied, .restricted: state = .denied

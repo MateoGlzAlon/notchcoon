@@ -33,6 +33,7 @@ final class NotchController {
     private(set) var isOpen = false
     private(set) var isClipboardOpen = false
 
+    @ObservationIgnored private let settings = SettingsWindow()
     @ObservationIgnored private var panel: NSPanel?
     @ObservationIgnored private var layout: NotchLayout?
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
@@ -41,6 +42,7 @@ final class NotchController {
         clipboard.start()
         weather.start()
         updateScreen()
+        Preferences.shared.onSizeChange = { [weak self] in self?.updateScreen() }
         NotificationCenter.default.addObserver(
             self, selector: #selector(updateScreen), name: NSApplication.didChangeScreenParametersNotification, object: nil)
     }
@@ -49,7 +51,8 @@ final class NotchController {
     @objc private func updateScreen() {
         let new = NSScreen.screens.lazy.compactMap {
             NotchLayout(screen: $0.frame, topInset: $0.safeAreaInsets.top,
-                        left: $0.auxiliaryTopLeftArea, right: $0.auxiliaryTopRightArea)
+                        left: $0.auxiliaryTopLeftArea, right: $0.auxiliaryTopRightArea,
+                        scale: Preferences.shared.size.scale)
         }.first
         guard new != layout else { return }
         cancelTasks()
@@ -94,7 +97,7 @@ final class NotchController {
         tasks = [
             Task {
                 while !Task.isCancelled {
-                    await spotify.refresh()
+                    if Preferences.shared.showsMusic { await spotify.refresh() }
                     try? await Task.sleep(for: .seconds(1))
                 }
             },
@@ -132,6 +135,11 @@ final class NotchController {
             panel.setFrame(layout.notch, display: true)
             openIfHovered()
         }]
+    }
+
+    func openSettings() {
+        close()
+        settings.show()
     }
 
     func toggleClipboard() {

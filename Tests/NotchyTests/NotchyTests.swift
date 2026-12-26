@@ -50,9 +50,11 @@ struct ClipboardHistoryTests {
 
     @Test func dropsTheOldest() throws {
         var history = ClipboardHistory()
-        for number in 0...ClipboardHistory.limit { history.add(try #require(ClipboardItem(text: "\(number)"))) }
-        #expect(history.items.count == ClipboardHistory.limit)
+        for number in 0...history.limit { history.add(try #require(ClipboardItem(text: "\(number)"))) }
+        #expect(history.items.count == history.limit)
         #expect(!history.items.contains { $0.content == .text("0") })
+        history.limit = 1
+        #expect(history.items.map(\.content) == [.text("20")])
     }
 
     @Test func imageSurvivesTheRoundTrip() throws {
@@ -86,6 +88,34 @@ struct ClipboardHistoryTests {
     @Test func ignoresSecrets() {
         #expect(!ClipboardHistory.shouldStore(types: ["public.utf8-plain-text", "org.nspasteboard.ConcealedType"]))
         #expect(ClipboardHistory.shouldStore(types: ["public.utf8-plain-text"]))
+    }
+}
+
+struct PreferencesTests {
+    @Test func choicesAreRemembered() throws {
+        let suite = "notchy-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let first = Preferences(defaults: defaults)
+        #expect(first.size == .medium && first.showsMusic && first.savesClipboard && first.historyLimit == 20)
+        var sizeChanges = 0
+        first.onSizeChange = { sizeChanges += 1 }
+        first.size = .large
+        first.glass = .dark
+        first.showsWeather = false
+        first.historyLimit = 50
+        let second = Preferences(defaults: defaults)
+        #expect(second.size == .large && second.glass == .dark && !second.showsWeather && second.historyLimit == 50)
+        #expect(sizeChanges == 1)
+    }
+
+    @Test(arguments: Preferences.Size.allCases) func everySizeFitsAroundTheNotch(size: Preferences.Size) throws {
+        let layout = try #require(NotchLayout(
+            screen: CGRect(x: 0, y: 0, width: 1710, height: 1107), topInset: 33.5,
+            left: CGRect(x: 0, y: 1073.5, width: 762.5, height: 33.5),
+            right: CGRect(x: 947.5, y: 1073.5, width: 762.5, height: 33.5), scale: size.scale))
+        // Room for two 28 pt buttons and their margins on each side of the notch.
+        #expect((layout.expanded.width - layout.notch.width) / 2 > 80)
     }
 }
 

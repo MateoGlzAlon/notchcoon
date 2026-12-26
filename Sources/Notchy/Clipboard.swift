@@ -65,7 +65,7 @@ nonisolated struct ClipboardItem: Identifiable {
 }
 
 nonisolated struct ClipboardHistory {
-    static let limit = 20
+    var limit = 20 { didSet { trim() } }
     /// Uncompressed screenshots can take tens of megabytes each.
     static let maxImageBytes = 200_000_000
     private static let ignoredTypes: Set<String> = [
@@ -78,7 +78,7 @@ nonisolated struct ClipboardHistory {
     mutating func add(_ item: ClipboardItem, maxImageBytes: Int = maxImageBytes) {
         items.removeAll { $0.content == item.content }
         items.insert(item, at: 0)
-        items = Array(items.prefix(Self.limit))
+        trim()
         while items.reduce(0, { $0 + $1.imageBytes }) > maxImageBytes,
               let oldest = items.lastIndex(where: { $0.imageBytes > 0 }), oldest > 0 {
             items.remove(at: oldest)
@@ -86,6 +86,8 @@ nonisolated struct ClipboardHistory {
     }
 
     mutating func clear() { items = [] }
+
+    private mutating func trim() { items = Array(items.prefix(limit)) }
 }
 
 /// Text and images, kept in memory: nothing is written to disk.
@@ -126,10 +128,13 @@ final class Clipboard {
 
     private func poll() {
         updateAccess()
+        let preferences = Preferences.shared
+        if history.limit != preferences.historyLimit { history.limit = preferences.historyLimit }
+        if !preferences.savesClipboard, !history.items.isEmpty { history.clear() }
         guard pasteboard.changeCount != lastChange else { return }
         lastChange = pasteboard.changeCount
         // Reading without standing permission would show an alert on every copy.
-        if access == .allowed { readCurrent() }
+        if access == .allowed, preferences.savesClipboard { readCurrent() }
     }
 
     private func readCurrent() {

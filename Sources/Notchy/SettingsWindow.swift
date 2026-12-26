@@ -1,0 +1,94 @@
+import AppKit
+import Observation
+import ServiceManagement
+import SwiftUI
+
+/// macOS owns this setting (it can also be changed in System Settings), so it is read from there, not stored.
+@Observable
+final class LoginItem {
+    private(set) var status = SMAppService.mainApp.status
+    private(set) var error: String?
+
+    var isOn: Bool {
+        get { status == .enabled || status == .requiresApproval }
+        set {
+            error = nil
+            do {
+                if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            } catch {
+                self.error = error.localizedDescription
+            }
+            refresh()
+        }
+    }
+
+    func refresh() { status = SMAppService.mainApp.status }
+}
+
+final class SettingsWindow {
+    private let loginItem = LoginItem()
+    private lazy var window: NSWindow = {
+        let window = NSWindow(contentViewController: NSHostingController(
+            rootView: SettingsView(preferences: .shared, loginItem: loginItem)))
+        window.title = "Notchy Settings"
+        window.styleMask = [.titled, .closable]
+        window.isReleasedWhenClosed = false
+        window.center()
+        return window
+    }()
+
+    func show() {
+        loginItem.refresh()
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+    }
+}
+
+struct SettingsView: View {
+    @Bindable var preferences: Preferences
+    @Bindable var loginItem: LoginItem
+
+    var body: some View {
+        Form {
+            Section("General") {
+                Toggle("Open at login", isOn: $loginItem.isOn)
+                if loginItem.status == .requiresApproval {
+                    LabeledContent("Needs your approval in System Settings") {
+                        Button("Open Settings", action: SMAppService.openSystemSettingsLoginItems)
+                    }
+                }
+                if let error = loginItem.error {
+                    Text("Could not change it: \(error)").font(.callout).foregroundStyle(.red)
+                }
+            }
+            Section("Appearance") {
+                Picker("Size", selection: $preferences.size) {
+                    Text("Small").tag(Preferences.Size.small)
+                    Text("Medium").tag(Preferences.Size.medium)
+                    Text("Large").tag(Preferences.Size.large)
+                }
+                .pickerStyle(.segmented)
+                Picker("Glass", selection: $preferences.glass) {
+                    Text("Clear").tag(Preferences.Glass.clear)
+                    Text("Medium").tag(Preferences.Glass.medium)
+                    Text("Dark").tag(Preferences.Glass.dark)
+                }
+                .pickerStyle(.segmented)
+            }
+            Section("Show") {
+                Toggle("Spotify music", isOn: $preferences.showsMusic)
+                Toggle("Weather", isOn: $preferences.showsWeather)
+            }
+            Section("Clipboard") {
+                Toggle("Save what I copy", isOn: $preferences.savesClipboard)
+                Picker("Saved items", selection: $preferences.historyLimit) {
+                    ForEach([10, 20, 50], id: \.self) { Text("\($0)").tag($0) }
+                }
+                .disabled(!preferences.savesClipboard)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 440)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}

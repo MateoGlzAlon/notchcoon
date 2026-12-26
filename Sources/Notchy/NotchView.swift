@@ -1,5 +1,14 @@
 import SwiftUI
 
+/// Scales a length with the size chosen in the settings.
+private func sized(_ value: CGFloat) -> CGFloat { value * Preferences.shared.size.scale }
+
+private extension Font {
+    static func ui(_ size: CGFloat, _ weight: Weight = .regular, _ design: Design = .default) -> Font {
+        .system(size: sized(size), weight: weight, design: design)
+    }
+}
+
 struct NotchView: View {
     let controller: NotchController
     let layout: NotchLayout
@@ -7,10 +16,10 @@ struct NotchView: View {
     var body: some View {
         VStack(spacing: NotchLayout.gap) {
             mainCard
-            if controller.isClipboardOpen {
+            if controller.isClipboardOpen, Preferences.shared.savesClipboard {
                 ClipboardView(clipboard: controller.clipboard)
                     .padding(14)
-                    .frame(width: layout.expanded.width, height: NotchLayout.clipboardHeight)
+                    .frame(width: layout.expanded.width, height: layout.clipboardHeight)
                     .glassEffect(Self.glass, in: .rect(cornerRadius: 28))
                     .transition(.scale(scale: 0.94, anchor: .top).combined(with: .opacity))
             }
@@ -20,7 +29,7 @@ struct NotchView: View {
     }
 
     /// Slightly darkened so white text stays readable over light windows.
-    private static let glass = Glass.regular.tint(.black.opacity(0.35))
+    private static var glass: Glass { .regular.tint(.black.opacity(Preferences.shared.glass.tint)) }
 
     private var mainCard: some View {
         let isOpen = controller.isOpen
@@ -48,18 +57,30 @@ struct NotchView: View {
 
     private var content: some View {
         VStack(spacing: 0) {
-            HStack {
-                IconButton("Clipboard", symbol: controller.isClipboardOpen ? "clipboard.fill" : "clipboard",
-                           size: 13, action: controller.toggleClipboard)
+            HStack(spacing: 2) {
+                if Preferences.shared.savesClipboard {
+                    IconButton("Clipboard", symbol: controller.isClipboardOpen ? "clipboard.fill" : "clipboard",
+                               size: 13, action: controller.toggleClipboard)
+                }
                 Spacer()
+                IconButton("Settings", symbol: "gearshape", size: 13, action: controller.openSettings)
                 IconButton("Quit Notchy", symbol: "power") { NSApp.terminate(nil) }
             }
             .padding(.horizontal, 14)
             .frame(height: layout.notch.height)
 
             HStack(spacing: 16) {
-                MusicView(spotify: controller.spotify).frame(maxWidth: .infinity)
-                WeatherView(weather: controller.weather).frame(width: 116)
+                let preferences = Preferences.shared
+                if preferences.showsMusic {
+                    MusicView(spotify: controller.spotify).frame(maxWidth: .infinity)
+                }
+                if preferences.showsWeather {
+                    WeatherView(weather: controller.weather)
+                        .frame(maxWidth: preferences.showsMusic ? sized(116) : .infinity)
+                }
+                if !preferences.showsMusic, !preferences.showsWeather {
+                    Notice(text: "Choose what to show in Settings", action: ("Settings", controller.openSettings))
+                }
             }
             .padding(.horizontal, 20)
             .padding(.top, 6)
@@ -81,17 +102,18 @@ private struct IconButton: View {
     let label: String
     let symbol: String
     let size: CGFloat
+    let area: CGFloat
     let action: () -> Void
 
-    init(_ label: String, symbol: String, size: CGFloat = 12, action: @escaping () -> Void) {
-        (self.label, self.symbol, self.size, self.action) = (label, symbol, size, action)
+    init(_ label: String, symbol: String, size: CGFloat = 12, area: CGFloat = 28, action: @escaping () -> Void) {
+        (self.label, self.symbol, self.size, self.area, self.action) = (label, symbol, size, area, action)
     }
 
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: size))
-                .frame(width: 28, height: 28)
+                .frame(width: area, height: area)
                 .contentShape(.rect)
         }
         .buttonStyle(PressStyle())
@@ -107,7 +129,7 @@ private struct Notice: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Text(text).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(text).font(.ui(10)).foregroundStyle(.secondary).multilineTextAlignment(.center)
             if let action { Button(action.label, action: action.run).buttonStyle(.bordered).buttonBorderShape(.capsule) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -132,22 +154,22 @@ private struct MusicView: View {
         case .track(let track):
             HStack(spacing: 14) {
                 AsyncImage(url: track.artwork) { $0.resizable().scaledToFill() } placeholder: {
-                    Image(systemName: "music.note").font(.title).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    Image(systemName: "music.note").font(.ui(22)).frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(.white.opacity(0.1))
                 }
-                .frame(width: 92, height: 92)
+                .frame(width: sized(92), height: sized(92))
                 .clipShape(.rect(cornerRadius: 16, style: .continuous))
                 .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
                 .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(track.title).font(.headline).lineLimit(2)
-                    Text(track.artist).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    Text(track.title).font(.ui(13, .semibold)).lineLimit(2)
+                    Text(track.artist).font(.ui(11)).foregroundStyle(.secondary).lineLimit(1)
                     HStack(spacing: 4) {
-                        IconButton("Previous", symbol: "backward.fill", size: 14) { spotify.send(.previous) }
+                        IconButton("Previous", symbol: "backward.fill", size: sized(14), area: sized(28)) { spotify.send(.previous) }
                         IconButton(track.isPlaying ? "Pause" : "Play",
-                                   symbol: track.isPlaying ? "pause.fill" : "play.fill", size: 20) { spotify.send(.playpause) }
-                        IconButton("Next", symbol: "forward.fill", size: 14) { spotify.send(.next) }
+                                   symbol: track.isPlaying ? "pause.fill" : "play.fill", size: sized(20), area: sized(28)) { spotify.send(.playpause) }
+                        IconButton("Next", symbol: "forward.fill", size: sized(14), area: sized(28)) { spotify.send(.next) }
                     }
                     .padding(.leading, -6)
                 }
@@ -173,7 +195,7 @@ private struct ClipboardView: View {
         case .allowed:
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    Text("Clipboard").font(.headline)
+                    Text("Clipboard").font(.ui(13, .semibold))
                     Spacer()
                     IconButton("Clear history", symbol: "trash", size: 11, action: clipboard.clear)
                 }
@@ -208,7 +230,7 @@ private struct ClipboardRow: View {
         switch item.content {
         case .text(let text):
             Text(text.prefix(200).split(whereSeparator: \.isNewline).joined(separator: " "))
-                .font(.callout)
+                .font(.ui(12))
                 .lineLimit(1)
         case .image:
             HStack(spacing: 10) {
@@ -216,13 +238,13 @@ private struct ClipboardRow: View {
                     Image(decorative: thumbnail, scale: 1)
                         .resizable()
                         .scaledToFill()
-                        .frame(width: 72, height: 48)
+                        .frame(width: sized(72), height: sized(48))
                         .clipShape(.rect(cornerRadius: 8, style: .continuous))
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Image").font(.callout)
+                    Text("Image").font(.ui(12))
                     Text(verbatim: "\(Int(item.pixelSize.width)) × \(Int(item.pixelSize.height))")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.ui(10)).foregroundStyle(.secondary)
                 }
             }
         }
@@ -242,19 +264,19 @@ private struct WeatherView: View {
         case .loaded(let forecast, let city):
             let summary = forecast.summary
             VStack(spacing: 3) {
-                if let city { Text(city).font(.caption).lineLimit(1) }
+                if let city { Text(city).font(.ui(10)).lineLimit(1) }
                 HStack(spacing: 6) {
-                    Image(systemName: summary.symbol).symbolRenderingMode(.multicolor).font(.title2)
-                    Text(degrees(forecast.current.temperature_2m)).font(.system(size: 30, weight: .light, design: .rounded)).monospacedDigit()
+                    Image(systemName: summary.symbol).symbolRenderingMode(.multicolor).font(.ui(17))
+                    Text(degrees(forecast.current.temperature_2m)).font(.ui(30, .light, .rounded)).monospacedDigit()
                 }
-                Text(summary.text).font(.caption)
+                Text(summary.text).font(.ui(10))
                 if let high = forecast.daily.temperature_2m_max.first, let low = forecast.daily.temperature_2m_min.first {
-                    Text("↑\(degrees(high)) ↓\(degrees(low))").font(.caption).foregroundStyle(.secondary)
+                    Text("↑\(degrees(high)) ↓\(degrees(low))").font(.ui(10)).foregroundStyle(.secondary)
                         .accessibilityLabel("High \(degrees(high)), low \(degrees(low))")
                 }
                 // Open-Meteo's licence (CC BY 4.0) requires attribution.
                 Link("Open-Meteo", destination: URL(string: "https://open-meteo.com/")!)
-                    .font(.system(size: 9)).foregroundStyle(.secondary)
+                    .font(.ui(9)).foregroundStyle(.secondary)
             }
             .frame(maxHeight: .infinity)
         }

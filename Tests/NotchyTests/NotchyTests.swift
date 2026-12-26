@@ -121,6 +121,10 @@ struct PreferencesTests {
         first.showsNowPlaying = false
         #expect(first.weatherSite == .yr)
         first.weatherSite = .windy
+        var placeChanges = 0
+        first.onPlaceChange = { placeChanges += 1 }
+        first.weatherPlace = Place(name: "Toledo", detail: "Spain", latitude: 39.86, longitude: -4.02)
+        #expect(placeChanges == 1)
         first.historyLimit = 50
         #expect(first.hasChanges && first.saved.historyLimit == 20)
         #expect(!Preferences(defaults: defaults).hasChanges && Preferences(defaults: defaults).size == .medium)
@@ -129,6 +133,10 @@ struct PreferencesTests {
         let second = Preferences(defaults: defaults)
         #expect(second.size == .large && second.style == first.style && !second.showsWeather && !second.showsNowPlaying && second.historyLimit == 50)
         #expect(second.weatherSite == .windy && !second.showsClock)
+        #expect(second.weatherPlace == first.weatherPlace && second.weatherPlace != nil)
+        second.weatherPlace = nil
+        second.save()
+        #expect(Preferences(defaults: defaults).weatherPlace == nil)
         // The size, and one column less.
         #expect(sizeChanges == 2)
     }
@@ -239,6 +247,18 @@ struct ClockTests {
         #expect(ClockText.time(evening, hourCycle: .oneToTwelve, timeZone: zone) == "8:05")
         #expect(ClockText.date(evening, timeZone: zone) == "Sat 26 Dec")
         #expect(ClockText.time(evening - 11 * 3600, hourCycle: .zeroToTwentyThree, timeZone: zone) == "09:05")
+    }
+}
+
+struct PlaceTests {
+    @Test func decodesTheSearch() throws {
+        let found = try Place.decode(Data("""
+            {"results":[{"id":1,"name":"Toledo","latitude":39.8581,"longitude":-4.02263,"country":"Spain","admin1":"Castille-La Mancha"},
+                        {"id":2,"name":"Monaco","latitude":43.7,"longitude":7.4}]}
+            """.utf8))
+        #expect(found.map(\.fullName) == ["Toledo, Castille-La Mancha, Spain", "Monaco"])
+        #expect(try Place.decode(Data(#"{"generationtime_ms":0.05}"#.utf8)).isEmpty)
+        #expect(Place.searchURL("A Coruña & más").query(percentEncoded: true)?.contains("name=A%20Coru%C3%B1a%20%26%20m%C3%A1s") == true)
     }
 }
 

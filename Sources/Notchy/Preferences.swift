@@ -24,6 +24,8 @@ final class Preferences {
         var showsNowPlaying = true
         var showsWeather = true
         var weatherSite = WeatherSite.yr
+        /// Nil for the current location.
+        var weatherPlace: Place?
         var showsClock = true
         var savesClipboard = true
         var historyLimit = 20
@@ -38,10 +40,14 @@ final class Preferences {
     private(set) var saved: Values
     /// What the panel shows, and what the settings window edits.
     private var preview: Values {
-        didSet { if preview.size != oldValue.size || preview.isWide != oldValue.isWide { onSizeChange() } }
+        didSet {
+            if preview.size != oldValue.size || preview.isWide != oldValue.isWide { onSizeChange() }
+            if preview.weatherPlace != oldValue.weatherPlace { onPlaceChange() }
+        }
     }
 
     @ObservationIgnored var onSizeChange: () -> Void = {}
+    @ObservationIgnored var onPlaceChange: () -> Void = {}
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -52,6 +58,7 @@ final class Preferences {
         }
         if let size = defaults.string(forKey: "size").flatMap(Size.init) { values.size = size }
         if let site = defaults.string(forKey: "weatherSite").flatMap(WeatherSite.init) { values.weatherSite = site }
+        values.weatherPlace = defaults.data(forKey: "weatherPlace").flatMap { try? JSONDecoder().decode(Place.self, from: $0) }
         if let data = defaults.data(forKey: "style"), let style = try? JSONDecoder().decode(Style.self, from: data) {
             values.style = style
         }
@@ -82,6 +89,7 @@ final class Preferences {
         defaults.set(preview.showsWeather, forKey: "showsWeather")
         defaults.set(preview.showsClock, forKey: "showsClock")
         defaults.set(preview.weatherSite.rawValue, forKey: "weatherSite")
+        defaults.set(preview.weatherPlace.flatMap { try? JSONEncoder().encode($0) }, forKey: "weatherPlace")
         defaults.set(preview.savesClipboard, forKey: "savesClipboard")
         defaults.set(preview.historyLimit, forKey: "historyLimit")
         saved = preview

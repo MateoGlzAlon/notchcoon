@@ -91,10 +91,23 @@ final class Weather: NSObject, CLLocationManagerDelegate {
     func start() {
         manager.desiredAccuracy = kCLLocationAccuracyThreeKilometers
         manager.delegate = self  // triggers the first authorization callback
+        Preferences.shared.onPlaceChange = { [weak self] in self?.reload() }
+    }
+
+    private func reload() {
+        lastUpdate = .distantPast
+        isBusy = false
+        state = .loading
+        refreshIfStale()
     }
 
     func refreshIfStale() {
         guard Preferences.shared.showsWeather, !isBusy, Date.now.timeIntervalSince(lastUpdate) > 30 * 60 else { return }
+        if let place = Preferences.shared.weatherPlace {
+            isBusy = true
+            Task { await load(CLLocation(latitude: place.latitude, longitude: place.longitude), for: place) }
+            return
+        }
         switch manager.authorizationStatus {
         case .notDetermined: manager.requestWhenInUseAuthorization()
         case .denied, .restricted: state = .denied
@@ -106,32 +119,38 @@ final class Weather: NSObject, CLLocationManagerDelegate {
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) { refreshIfStale() }
 
-    func locationManager(_ manager: CLLocationManager, didFailWithError error: any Error) { fail() }
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: any Error) { fail(for: nil) }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard let location = locations.last else { return fail() }
-        Task { await load(location) }
+        guard let location = locations.last else { return fail(for: nil) }
+        Task { await load(location, for: nil) }
     }
 
-    private func load(_ location: CLLocation) async {
+    /// `place` is nil for the current location.
+    private func load(_ location: CLLocation, for place: Place?) async {
         do {
             let url = Forecast.url(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
             let (data, response) = try await URLSession.shared.data(from: url)
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else { return fail() }
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { return fail(for: place) }
             let forecast = try JSONDecoder().decode(Forecast.self, from: data)
-            let request = MKReverseGeocodingRequest(location: location)
-            request?.preferredLocale = Locale(identifier: "en")
-            let places = try? await request?.mapItems
-            state = .loaded(forecast, city: places?.first?.addressRepresentations?.cityName,
-                            location.coordinate)
+            var city = place?.name
+            if city == nil {
+                let request = MKReverseGeocodingRequest(location: location)
+                request?.preferredLocale = Locale(identifier: "en")
+                city = try? await request?.mapItems.first?.addressRepresentations?.cityName
+            }
+            // Another place may have been chosen in the meantime.
+            guard place == Preferences.shared.weatherPlace else { return }
+            state = .loaded(forecast, city: city, location.coordinate)
             lastUpdate = .now
             isBusy = false
         } catch {
-            fail()
+            fail(for: place)
         }
     }
 
-    private func fail() {
+    private func fail(for place: Place?) {
+        guard place == Preferences.shared.weatherPlace else { return }
         isBusy = false
         // Keep showing the previous forecast if there is one.
         if case .loaded = state { return }

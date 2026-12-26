@@ -58,7 +58,7 @@ Notchy has no Dock icon and no window: it lives in the notch. To keep it, move `
 
 ### Settings
 
-- **General:** open at login, choose what the panel shows, which website opens when you click the weather, and how many copied items to keep.
+- **General:** open at login, choose what the panel shows, the city of the weather, which website opens when you click it, and how many copied items to keep.
 - **Style:** eight presets, glass or solid background, colors (also taken from the album cover), fonts, size and shape.
 
 Changes are only a preview until you click **Save**. Closing the window, or clicking outside it, discards them.
@@ -84,7 +84,7 @@ macOS asks for each one when it is needed. All are in **System Settings > Privac
 | Permission | What for | Without it |
 |---|---|---|
 | Automation (Spotify) | Show and control the music | No music |
-| Location | Weather where you are | No weather |
+| Location | Weather where you are | Choose a city in the settings |
 | Paste from other apps | Keep what you copy | No clipboard history |
 | Accessibility | Paste an item when you click it | The item is only copied: paste it with ⌘V |
 
@@ -93,6 +93,7 @@ macOS asks for each one when it is needed. All are in **System Settings > Privac
 - The clipboard history is kept in memory only. It is never written to disk, and it is gone when you quit.
 - Items that password managers mark as secret are not kept.
 - The weather comes from [Open-Meteo](https://open-meteo.com/), which gets your position rounded to about 1 km. Clicking the weather opens the website you chose with that same position.
+- When you search for a city in the settings, what you type is sent to Open-Meteo. With a city chosen, your own location is not used.
 - Apple's map service turns your position into the name of the city.
 
 ## Known limits

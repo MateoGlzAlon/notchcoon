@@ -37,6 +37,7 @@ final class LoginItem {
 final class SettingsWindow: NSObject, NSWindowDelegate {
     private let loginItem = LoginItem()
     private let colorEditor = ColorEditor()
+    private let placeSearch = PlaceSearch()
     private var window: NSWindow?
 
     var isVisible: Bool { window?.isVisible ?? false }
@@ -62,6 +63,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         Preferences.shared.discard()
         loginItem.reset()
+        placeSearch.query = ""
     }
 
     private func makeWindow() -> NSWindow {
@@ -69,7 +71,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         let window = NSPanel(contentRect: .zero, styleMask: [.titled, .closable, .nonactivatingPanel],
                              backing: .buffered, defer: false)
         window.contentViewController = NSHostingController(
-            rootView: SettingsView(preferences: .shared, loginItem: loginItem, colorEditor: colorEditor))
+            rootView: SettingsView(preferences: .shared, loginItem: loginItem, colorEditor: colorEditor,
+                                   placeSearch: placeSearch))
         window.title = "Notchy Settings"
         window.level = .floating
         window.hidesOnDeactivate = false
@@ -83,12 +86,15 @@ struct SettingsView: View {
     let preferences: Preferences
     let loginItem: LoginItem
     let colorEditor: ColorEditor
+    let placeSearch: PlaceSearch
 
     var body: some View {
         let hasChanges = preferences.hasChanges || loginItem.hasChanges
         VStack(spacing: 0) {
             TabView {
-                Tab("General", systemImage: "gearshape") { GeneralSettings(preferences: preferences, loginItem: loginItem) }
+                Tab("General", systemImage: "gearshape") {
+                    GeneralSettings(preferences: preferences, loginItem: loginItem, placeSearch: placeSearch)
+                }
                 Tab("Style", systemImage: "paintpalette") { StyleSettings(preferences: preferences, colorEditor: colorEditor) }
             }
             Divider()
@@ -115,6 +121,7 @@ struct SettingsView: View {
 private struct GeneralSettings: View {
     @Bindable var preferences: Preferences
     @Bindable var loginItem: LoginItem
+    @Bindable var placeSearch: PlaceSearch
 
     var body: some View {
         Form {
@@ -134,12 +141,22 @@ private struct GeneralSettings: View {
                 Toggle("Now playing in the closed notch", isOn: $preferences.showsNowPlaying)
                     .disabled(!preferences.showsMusic)
                 Toggle("Weather", isOn: $preferences.showsWeather)
-                Picker("Clicking the weather opens", selection: $preferences.weatherSite) {
-                    ForEach(WeatherSite.allCases, id: \.self) { Text($0.name).tag($0) }
-                }
-                .disabled(!preferences.showsWeather)
                 Toggle("Date and time", isOn: $preferences.showsClock)
             }
+            Section("Weather") {
+                LabeledContent("Location") {
+                    Text(preferences.weatherPlace?.fullName ?? "Current location")
+                    if preferences.weatherPlace != nil {
+                        Button("Use current") { preferences.weatherPlace = nil }
+                    }
+                }
+                TextField("Change to", text: $placeSearch.query, prompt: Text("Type a city"))
+                searchResults
+                Picker("Clicking it opens", selection: $preferences.weatherSite) {
+                    ForEach(WeatherSite.allCases, id: \.self) { Text($0.name).tag($0) }
+                }
+            }
+            .disabled(!preferences.showsWeather)
             Section("Clipboard") {
                 Toggle("Save what I copy", isOn: $preferences.savesClipboard)
                 Picker("Saved items", selection: $preferences.historyLimit) {
@@ -149,5 +166,26 @@ private struct GeneralSettings: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    @ViewBuilder private var searchResults: some View {
+        switch placeSearch.state {
+        case .idle: EmptyView()
+        case .searching: Text("Searching…").foregroundStyle(.secondary)
+        case .failed: Text("Could not search. Check your connection.").foregroundStyle(.secondary)
+        case .found([]): Text("No city found with that name").foregroundStyle(.secondary)
+        case .found(let places):
+            ForEach(places, id: \.self) { place in
+                Button {
+                    preferences.weatherPlace = place
+                    placeSearch.query = ""
+                } label: {
+                    Label(place.fullName, systemImage: "mappin.and.ellipse")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 }

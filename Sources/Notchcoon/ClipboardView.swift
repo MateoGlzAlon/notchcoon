@@ -63,7 +63,11 @@ struct ClipboardView: View {
         .overlay(alignment: .trailing) {
             HStack(spacing: 0) {
                 if let link = item.link {
-                    IconButton("Open link", symbol: "arrow.up.right", size: 10) { NSWorkspace.shared.open(link) }
+                    IconButton("Open link", symbol: "arrow.up.right", size: 10) {
+                        // Gives the keyboard back before the browser comes forward.
+                        clipboard.endSearch()
+                        NSWorkspace.shared.open(link)
+                    }
                 }
                 IconButton(item.isPinned ? "Unpin" : "Pin", symbol: item.isPinned ? "pin.fill" : "pin", size: 10) {
                     withAnimation(.smooth(duration: 0.25)) { clipboard.togglePin(item) }

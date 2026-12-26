@@ -58,6 +58,16 @@ struct ClipboardHistoryTests {
         #expect(ClipboardItem(text: "  \n") == nil)
     }
 
+    @Test func removesOnlyTheChosenItem() throws {
+        var history = ClipboardHistory()
+        for text in ["a", "b", "c"] { history.add(try #require(ClipboardItem(text: text))) }
+        history.remove(history.items[1])
+        #expect(history.items.map(\.content) == [.text("c"), .text("a")])
+        history.remove(history.items[0])
+        history.remove(history.items[0])
+        #expect(history.items.isEmpty)
+    }
+
     @Test func dropsTheOldest() throws {
         var history = ClipboardHistory()
         for number in 0...history.limit { history.add(try #require(ClipboardItem(text: "\(number)"))) }

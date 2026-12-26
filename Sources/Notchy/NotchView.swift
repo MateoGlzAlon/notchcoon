@@ -248,26 +248,29 @@ private struct ClipboardView: View {
             Notice(text: "Copy something and it will show up here")
         case .allowed:
             VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text("Clipboard").font(.ui(13, .semibold))
-                    Spacer()
-                    IconButton("Clear history", symbol: "trash", size: 11, action: clipboard.clear)
-                }
-                .padding(.leading, 6)
-                .frame(height: 22)
+                Text("Clipboard").font(.ui(13, .semibold))
+                    .padding(.leading, 6)
+                    .frame(height: 22)
                 ScrollView {
                     LazyVStack(spacing: 4) {
                         ForEach(clipboard.history.items) { item in
                             Button { clipboard.copy(item) } label: {
                                 ClipboardRow(item: item)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.horizontal, 12)
+                                    .padding(.leading, 12)
+                                    .padding(.trailing, 36)
                                     .padding(.vertical, 8)
                                     .background(.foreground.opacity(0.1), in: .rect(cornerRadius: 14, style: .continuous))
                                     .contentShape(.rect)
                             }
                             .buttonStyle(PressStyle())
                             .help("Copy again")
+                            .overlay(alignment: .trailing) {
+                                IconButton("Delete", symbol: "xmark", size: 10) {
+                                    withAnimation(.smooth(duration: 0.25)) { clipboard.remove(item) }
+                                }
+                                .padding(.trailing, 4)
+                            }
                         }
                     }
                 }

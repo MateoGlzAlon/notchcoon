@@ -85,6 +85,8 @@ nonisolated struct ClipboardHistory {
         }
     }
 
+    mutating func remove(_ item: ClipboardItem) { items.removeAll { $0.id == item.id } }
+
     mutating func clear() { items = [] }
 
     private mutating func trim() { items = Array(items.prefix(limit)) }
@@ -124,7 +126,7 @@ final class Clipboard {
         history.add(item)
     }
 
-    func clear() { history.clear() }
+    func remove(_ item: ClipboardItem) { history.remove(item) }
 
     private func poll() {
         updateAccess()

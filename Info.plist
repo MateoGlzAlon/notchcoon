@@ -13,7 +13,8 @@
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>LSMinimumSystemVersion</key><string>26.0</string>
     <key>LSUIElement</key><true/>
-    <key>NSAppleEventsUsageDescription</key><string>To show and control what is playing on Spotify.</string>
+    <key>NSAppleEventsUsageDescription</key><string>To show and control what is playing on Spotify and Music.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key><string>To show your next meetings.</string>
     <key>NSLocationUsageDescription</key><string>To show the weather where you are.</string>
     <key>NSLocationWhenInUseUsageDescription</key><string>To show the weather where you are.</string>
 </dict>

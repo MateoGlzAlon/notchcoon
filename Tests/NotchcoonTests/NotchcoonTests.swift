@@ -17,8 +17,8 @@ struct NotchLayoutTests {
         #expect(layout.closed(sideWidth: 0) == layout.notch)
         #expect(layout.closed(sideWidth: 100) == CGRect(x: 662.5, y: 1073.5, width: 385, height: 33.5))
         #expect(layout.expanded.maxY == screen.maxY)
-        #expect(layout.expandedWithClipboard.maxY == screen.maxY)
-        #expect(layout.expandedWithClipboard.contains(layout.expanded))
+        #expect(layout.expandedWithDrawer.maxY == screen.maxY)
+        #expect(layout.expandedWithDrawer.contains(layout.expanded))
         #expect(NotchLayout.contains(CGPoint(x: 855, y: 1107), in: layout.notch))
         #expect(!NotchLayout.contains(CGPoint(x: 700, y: 1107), in: layout.notch))
     }

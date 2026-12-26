@@ -25,13 +25,23 @@ private final class NotchHostingView: NSHostingView<NotchView> {
     }
 }
 
+/// The card that hangs below the open panel, one at a time.
+enum Drawer { case clipboard }
+
 @Observable
 final class NotchController {
     let spotify = Spotify()
     let clipboard = Clipboard()
     let weather = Weather()
     private(set) var isOpen = false
-    private(set) var isClipboardOpen = false
+    private(set) var drawer: Drawer?
+    /// Nil too when its feature is turned off in the settings.
+    var visibleDrawer: Drawer? {
+        switch drawer {
+        case .clipboard: Preferences.shared.savesClipboard ? drawer : nil
+        case nil: nil
+        }
+    }
     /// Width of the now-playing strip on each side of the closed notch, 0 when nothing plays.
     private(set) var sideWidth: CGFloat = 0
 
@@ -68,7 +78,7 @@ final class NotchController {
         }
         cancelTasks()
         isOpen = false
-        isClipboardOpen = false
+        drawer = nil
         layout = new
         panel?.orderOut(nil)
         panel = new.map(makePanel)
@@ -122,8 +132,7 @@ final class NotchController {
             do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
             guard let layout else { return }
             let pointer = NSEvent.mouseLocation
-            let showsClipboard = isClipboardOpen && Preferences.shared.savesClipboard
-            let isInside = NotchLayout.contains(pointer, in: showsClipboard ? layout.expandedWithClipboard : layout.expanded)
+            let isInside = NotchLayout.contains(pointer, in: visibleDrawer != nil ? layout.expandedWithDrawer : layout.expanded)
                 // The closed strip can be wider than the panel: leaving through it would open the panel again.
                 || NotchLayout.contains(pointer, in: closedFrame(layout))
             if settings.isVisible || isInside {
@@ -142,7 +151,7 @@ final class NotchController {
         cancelTasks()
         animate {
             isOpen = false
-            isClipboardOpen = false
+            drawer = nil
         }
         shrinkAfterAnimation(staysClosed: staysClosed)
     }
@@ -163,7 +172,7 @@ final class NotchController {
     /// Also covers the closed strip, which can be wider than the panel, so nothing is cut while it opens or closes.
     /// Whole points: AppKit would round the frame and shift everything by a pixel.
     private func openFrame(_ layout: NotchLayout) -> CGRect {
-        layout.expandedWithClipboard.union(closedFrame(layout)).integral
+        layout.expandedWithDrawer.union(closedFrame(layout)).integral
     }
 
     /// shortcut: asks Spotify every 2 s while closed, listen to its playback notifications if that ever costs battery
@@ -196,8 +205,8 @@ final class NotchController {
         settings.show(beside: layout.notch, on: screen.visibleFrame)
     }
 
-    func toggleClipboard() {
-        animate { isClipboardOpen.toggle() }
+    func toggle(_ new: Drawer) {
+        animate { drawer = drawer == new ? nil : new }
     }
 
     private func cancelTasks() {

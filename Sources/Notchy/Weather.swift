@@ -103,6 +103,7 @@ final class Weather: NSObject, CLLocationManagerDelegate {
 
     func refreshIfStale() {
         guard Preferences.shared.showsWeather, !isBusy, Date.now.timeIntervalSince(lastUpdate) > 30 * 60 else { return }
+        if case .failed = state { state = .loading }
         if let place = Preferences.shared.weatherPlace {
             isBusy = true
             Task { await load(CLLocation(latitude: place.latitude, longitude: place.longitude), for: place) }
@@ -122,6 +123,8 @@ final class Weather: NSObject, CLLocationManagerDelegate {
     func locationManager(_ manager: CLLocationManager, didFailWithError error: any Error) { fail(for: nil) }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        // A city may have been chosen in the meantime: then this position must not be sent anywhere.
+        guard Preferences.shared.weatherPlace == nil else { return }
         guard let location = locations.last else { return fail(for: nil) }
         Task { await load(location, for: nil) }
     }

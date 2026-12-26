@@ -78,7 +78,11 @@ nonisolated struct ClipboardHistory {
         items.removeAll { $0.content == item.content }
         items.insert(item, at: 0)
         trim()
-        while items.count > 1, items.reduce(0, { $0 + $1.bytes }) > maxBytes { items.removeLast() }
+        // Small items stay: removing them frees almost nothing.
+        while items.reduce(0, { $0 + $1.bytes }) > maxBytes,
+              let oldest = items.lastIndex(where: { $0.bytes > maxBytes / 100 }), oldest > 0 {
+            items.remove(at: oldest)
+        }
     }
 
     mutating func remove(_ item: ClipboardItem) { items.removeAll { $0.id == item.id } }

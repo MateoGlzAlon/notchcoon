@@ -99,6 +99,13 @@ struct ClipboardHistoryTests {
         #expect(history.items.map(\.content) == [.text("long")])
     }
 
+    @Test func smallItemsSurviveWhenLargeOnesMakeRoom() throws {
+        var history = ClipboardHistory()
+        let old = String(repeating: "x", count: 1000), new = String(repeating: "y", count: 1000)
+        for text in ["a", old, new] { history.add(try #require(ClipboardItem(text: text)), maxBytes: 1500) }
+        #expect(history.items.map(\.content) == [.text(new), .text("a")])
+    }
+
     @Test func ignoresSecrets() {
         #expect(!ClipboardHistory.shouldStore(types: ["public.utf8-plain-text", "org.nspasteboard.ConcealedType"]))
         #expect(ClipboardHistory.shouldStore(types: ["public.utf8-plain-text"]))

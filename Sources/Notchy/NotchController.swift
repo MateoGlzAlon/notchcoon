@@ -104,7 +104,6 @@ final class NotchController {
         cancelTasks()
         panel.setFrame(openFrame(layout), display: true)
         animate { isOpen = true }
-        weather.refreshIfStale()
         if Preferences.shared.showsMusic {
             Task {
                 await waitForAnimation()

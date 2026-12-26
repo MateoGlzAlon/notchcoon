@@ -172,8 +172,16 @@ struct StyleTests {
         #expect(RGB(averageOf: Data("broken".utf8)) == nil)
     }
 
-    @Test(arguments: Style.presets.map(\.style)) func presetTextIsReadable(style: Style) {
-        #expect(style.text.isLight != style.background.isLight)
+    /// Glass shows whatever is behind it, so only its own color is checked.
+    @Test(arguments: Style.presets.map(\.style) + [0xFFFF00, 0x00FF00, 0xFFFFFF, 0x4060C0].map {
+        Style(material: .solid, matchesCover: true).resolved(cover: RGB($0))
+    }) func everythingIsReadable(style: Style) {
+        for background in [style.background, style.usesGradient ? style.secondBackground : style.background] {
+            let dimmed = background.mixed(with: style.text, amount: Style.dimmedOpacity)
+            #expect(style.text.contrast(with: background) >= 4.5)
+            #expect(dimmed.contrast(with: background) >= 4.5)
+            #expect(style.accent.contrast(with: background) >= 3)
+        }
     }
 }
 

@@ -9,6 +9,11 @@ private extension Font {
     }
 }
 
+private extension View {
+    /// Less important text. The system's `.secondary` is too faint on a colored background.
+    func dimmed() -> some View { foregroundStyle(.foreground.opacity(Style.dimmedOpacity)) }
+}
+
 private extension AnyTransition {
     /// The old content leaves before the new one arrives, so they never overlap.
     static func fade(in duration: Double, after delay: Double, out: Double) -> AnyTransition {
@@ -165,7 +170,7 @@ private struct Notice: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Text(text).font(.ui(10)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(text).font(.ui(10)).dimmed().multilineTextAlignment(.center)
             if let action { Button(action.label, action: action.run).buttonStyle(.bordered).buttonBorderShape(.capsule) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -216,7 +221,7 @@ private struct MusicView: View {
                     Text(track.title).font(.ui(13, .semibold)).lineLimit(2)
                     Text(track.artist).font(.ui(11)).lineLimit(1)
                     if !track.album.isEmpty {
-                        Text(track.album).font(.ui(11)).foregroundStyle(.secondary).lineLimit(1)
+                        Text(track.album).font(.ui(11)).dimmed().lineLimit(1)
                     }
                     HStack(spacing: 4) {
                         IconButton("Previous", symbol: "backward.fill", size: sized(14), area: sized(28)) { spotify.send(.previous) }
@@ -301,7 +306,7 @@ private struct ClipboardRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Image").font(.ui(12))
                     Text(verbatim: "\(Int(item.pixelSize.width)) × \(Int(item.pixelSize.height))")
-                        .font(.ui(10)).foregroundStyle(.secondary)
+                        .font(.ui(10)).dimmed()
                 }
             }
         }
@@ -310,6 +315,7 @@ private struct ClipboardRow: View {
 
 private struct WeatherView: View {
     let weather: Weather
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         switch weather.state {
@@ -323,17 +329,18 @@ private struct WeatherView: View {
             VStack(spacing: 3) {
                 if let city { Text(city).font(.ui(10)).lineLimit(1) }
                 HStack(spacing: 6) {
-                    Image(systemName: summary.symbol).symbolRenderingMode(.multicolor).font(.ui(17))
+                    // The colored symbols have white clouds, invisible on a light background.
+                    Image(systemName: summary.symbol).symbolRenderingMode(colorScheme == .dark ? .multicolor : .hierarchical).font(.ui(17))
                     Text(degrees(forecast.current.temperature_2m)).font(.ui(30, .light)).monospacedDigit()
                 }
                 Text(summary.text).font(.ui(10))
                 if let high = forecast.daily.temperature_2m_max.first, let low = forecast.daily.temperature_2m_min.first {
-                    Text("↑\(degrees(high)) ↓\(degrees(low))").font(.ui(10)).foregroundStyle(.secondary)
+                    Text("↑\(degrees(high)) ↓\(degrees(low))").font(.ui(10)).dimmed()
                         .accessibilityLabel("High \(degrees(high)), low \(degrees(low))")
                 }
                 // Open-Meteo's licence (CC BY 4.0) requires attribution.
                 Link("Open-Meteo", destination: URL(string: "https://open-meteo.com/")!)
-                    .font(.ui(9)).foregroundStyle(.secondary)
+                    .font(.ui(9)).dimmed()
             }
             .frame(maxHeight: .infinity)
         }

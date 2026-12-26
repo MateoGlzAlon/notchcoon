@@ -144,6 +144,17 @@ nonisolated struct Style: Codable, Equatable {
     ]
 }
 
+nonisolated extension Style {
+    /// Options added after the style was saved get their default, instead of losing the whole style.
+    init?(saved data: Data) {
+        guard let saved = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let defaults = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(Style())) as? [String: Any],
+              let merged = try? JSONSerialization.data(withJSONObject: defaults.merging(saved) { $1 }),
+              let style = try? JSONDecoder().decode(Style.self, from: merged) else { return nil }
+        self = style
+    }
+}
+
 extension View {
     /// Background, border and text color of one card of the open panel.
     func card(_ style: Style, in shape: some InsettableShape, showsBorder: Bool = true) -> some View {

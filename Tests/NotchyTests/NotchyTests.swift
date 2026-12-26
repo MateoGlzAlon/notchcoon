@@ -175,6 +175,15 @@ struct StyleTests {
         #expect(Preferences(defaults: defaults).style == Style())
     }
 
+    @Test func styleSavedBeforeAnOptionExistedKeepsTheRest() throws {
+        let style = Style(material: .solid, accent: RGB(0xFF0000), cornerRadius: 12, blendsIntoNotch: false)
+        var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(style)) as? [String: Any])
+        json["blendsIntoNotch"] = nil
+        var expected = style
+        expected.blendsIntoNotch = true
+        #expect(Style(saved: try JSONSerialization.data(withJSONObject: json)) == expected)
+    }
+
     @Test func coverColorsApplyOnlyWhenAsked() {
         let red = RGB(0xC02020)
         var style = Style()

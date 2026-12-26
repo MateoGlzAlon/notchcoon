@@ -59,9 +59,7 @@ final class Preferences {
         if let size = defaults.string(forKey: "size").flatMap(Size.init) { values.size = size }
         if let site = defaults.string(forKey: "weatherSite").flatMap(WeatherSite.init) { values.weatherSite = site }
         values.weatherPlace = defaults.data(forKey: "weatherPlace").flatMap { try? JSONDecoder().decode(Place.self, from: $0) }
-        if let data = defaults.data(forKey: "style"), let style = try? JSONDecoder().decode(Style.self, from: data) {
-            values.style = style
-        }
+        if let style = defaults.data(forKey: "style").flatMap(Style.init(saved:)) { values.style = style }
         read("showsMusic", \.showsMusic)
         read("showsNowPlaying", \.showsNowPlaying)
         read("showsWeather", \.showsWeather)

@@ -21,6 +21,19 @@ private final class NotchPanel: NSPanel {
 
 private final class NotchHostingView: NSHostingView<NotchView> {
     var onEnter: () -> Void = {}
+    /// Whether files dragged over the notch are welcome. It also opens the panel, because a drag sends no `mouseEntered`.
+    var onFilesEnter: () -> Bool = { false }
+    var onFilesDrop: ([URL]) -> Void = { _ in }
+
+    // Copy only: the source app must never treat the drop as a move.
+    override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation { onFilesEnter() ? .copy : [] }
+    override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation { onFilesEnter() ? .copy : [] }
+    override func prepareForDragOperation(_ sender: any NSDraggingInfo) -> Bool { true }
+    override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        let urls = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        onFilesDrop(urls)
+        return !urls.isEmpty
+    }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
@@ -38,7 +51,7 @@ private final class NotchHostingView: NSHostingView<NotchView> {
 }
 
 /// The card that hangs below the open panel, one at a time.
-enum Drawer { case clipboard, tools }
+enum Drawer { case clipboard, tools, shelf }
 
 @Observable
 final class NotchController {
@@ -47,6 +60,7 @@ final class NotchController {
     let weather = Weather()
     let countdown = Countdown()
     let keepAwake = KeepAwake()
+    let shelf = Shelf()
     private(set) var isOpen = false
     private(set) var drawer: Drawer?
     /// Nil too when its feature is turned off in the settings.
@@ -54,6 +68,7 @@ final class NotchController {
         switch drawer {
         case .clipboard: Preferences.shared.savesClipboard ? drawer : nil
         case .tools: Preferences.shared.showsTools ? drawer : nil
+        case .shelf: Preferences.shared.showsShelf ? drawer : nil
         case nil: nil
         }
     }
@@ -123,9 +138,20 @@ final class NotchController {
         view.sizingOptions = []
         view.safeAreaRegions = []
         view.onEnter = { [weak self] in self?.openIfHovered() }
+        view.onFilesEnter = { [weak self] in self?.welcomeFiles() ?? false }
+        view.onFilesDrop = { [weak self] in self?.shelf.add($0) }
+        view.registerForDraggedTypes([.fileURL])
         panel.contentView = view
         panel.setFrame(closedFrame(layout), display: true)
         return panel
+    }
+
+    private func welcomeFiles() -> Bool {
+        // The shelf's own files, on their way out, are already here.
+        guard Preferences.shared.showsShelf, !shelf.isDragging else { return false }
+        open(hovered: true)
+        if drawer != .shelf { toggle(.shelf) }
+        return true
     }
 
     private func openIfHovered() {
@@ -158,7 +184,7 @@ final class NotchController {
             let isInside = NotchLayout.contains(pointer, in: visibleDrawer != nil ? layout.expandedWithDrawer : layout.expanded)
                 // The closed strip can be wider than the panel: leaving through it would open the panel again.
                 || NotchLayout.contains(pointer, in: closedFrame(layout))
-            if settings.isVisible || clipboard.isSearching || isInside {
+            if settings.isVisible || clipboard.isSearching || shelf.isDragging || isInside {
                 hasEntered = true
                 misses = 0
             } else if hasEntered {
@@ -170,7 +196,8 @@ final class NotchController {
 
     /// `staysClosed` keeps it closed even with the pointer resting on the notch.
     func close(staysClosed: Bool = false) {
-        guard isOpen else { return }
+        // Without its view a drag would be cancelled.
+        guard isOpen, !shelf.isDragging else { return }
         cancelTasks()
         clipboard.endSearch()
         animate {
@@ -245,6 +272,7 @@ final class NotchController {
     func togglePanel() { isOpen ? close(staysClosed: true) : open() }
 
     func toggle(_ new: Drawer) {
+        guard !shelf.isDragging else { return }
         clipboard.endSearch()
         animate { drawer = drawer == new ? nil : new }
     }

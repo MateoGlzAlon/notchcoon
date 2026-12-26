@@ -19,6 +19,7 @@ struct NotchView: View {
                 Group {
                     switch drawer {
                     case .clipboard: ClipboardView(clipboard: controller.clipboard)
+                    case .shelf: ShelfView(shelf: controller.shelf)
                     case .tools: ToolsView(countdown: controller.countdown, keepAwake: controller.keepAwake)
                     }
                 }
@@ -102,6 +103,9 @@ struct NotchView: View {
                 if Preferences.shared.savesClipboard {
                     IconButton("Clipboard", symbol: controller.drawer == .clipboard ? "clipboard.fill" : "clipboard",
                                size: 13) { controller.toggle(.clipboard) }
+                }
+                if Preferences.shared.showsShelf {
+                    IconButton("Files", symbol: controller.shelf.items.isEmpty ? "tray" : "tray.full", size: 13) { controller.toggle(.shelf) }
                 }
                 if Preferences.shared.showsTools {
                     IconButton("Timer and keep awake", symbol: "timer", size: 13) { controller.toggle(.tools) }

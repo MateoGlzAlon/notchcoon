@@ -1,3 +1,96 @@
 <img src="Assets/logo.svg" width="128" alt="Notchy logo: a raccoon under a notch">
 
-# notchy
+# Notchy
+
+Notchy turns the notch of your MacBook into something useful. Move the pointer over it and a panel opens with your Spotify music, the weather and the last things you copied.
+
+![Open panel with music, weather and clipboard](Assets/open.png)
+
+While music plays, the closed notch shows the song and the artist:
+
+![Closed notch with the song that is playing](Assets/closed.png)
+
+## Requirements
+
+- A MacBook with a notch
+- macOS 26 or later
+- The Spotify desktop app, for the music
+- Swift 6.2 or later to build it. The Xcode Command Line Tools are enough: `xcode-select --install`
+
+## Install
+
+1. Download and build it:
+
+   ```bash
+   git clone https://github.com/MateoGlzAlon/notchy.git
+   cd notchy
+   ./build.sh
+   ```
+
+2. Open it:
+
+   ```bash
+   open Notchy.app
+   ```
+
+Notchy has no Dock icon and no window: it lives in the notch. To keep it, move `Notchy.app` to your Applications folder.
+
+## How to use it
+
+| To | Do this |
+|---|---|
+| Open the panel | Move the pointer over the notch |
+| Close it | Move the pointer away |
+| Open or close it without the mouse | Open Notchy again, for example from Spotlight |
+| Play, pause or change song | Use the buttons next to the cover |
+| Go to Spotify | Click the cover |
+| See the full forecast | Click the weather |
+| Change the settings | Click the gear |
+| Quit | Click the power button |
+
+### Clipboard
+
+1. Click the clipboard icon, at the top left of the panel.
+2. The first time, click **Turn on clipboard**.
+3. Copy text or images as usual: they appear in the list.
+4. Click an item to paste it into the app you are using. It also moves to the top of the list.
+5. Click the **✕** of an item to delete it.
+
+### Settings
+
+- **General:** open at login, choose what the panel shows, and how many copied items to keep.
+- **Style:** eight presets, glass or solid background, colors (also taken from the album cover), fonts, size and shape.
+
+Changes are only a preview until you click **Save**. Closing the window, or clicking outside it, discards them.
+
+## Permissions
+
+macOS asks for each one when it is needed. All are in **System Settings > Privacy & Security**.
+
+| Permission | What for | Without it |
+|---|---|---|
+| Automation (Spotify) | Show and control the music | No music |
+| Location | Weather where you are | No weather |
+| Paste from other apps | Keep what you copy | No clipboard history |
+| Accessibility | Paste an item when you click it | The item is only copied: paste it with ⌘V |
+
+## Privacy
+
+- The clipboard history is kept in memory only. It is never written to disk, and it is gone when you quit.
+- Items that password managers mark as secret are not kept.
+- The weather comes from [Open-Meteo](https://open-meteo.com/), which gets your position rounded to about 1 km. Clicking the weather opens weather.com with that same position.
+- Apple's map service turns your position into the name of the city.
+
+## Known limits
+
+- It only appears on the built-in screen, not on external displays.
+- It only works with Spotify.
+- Pasting on click expects a keyboard layout with V in the QWERTY position.
+
+## Development
+
+```bash
+swift test
+```
+
+`./build.sh` builds the app and signs it for this Mac only. Sharing it with other people needs an Apple Developer ID.

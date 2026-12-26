@@ -1,0 +1,216 @@
+import AppKit
+import Observation
+import SwiftUI
+
+private final class NotchPanel: NSPanel {
+    // AppKit would otherwise push the window below the menu bar.
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+}
+
+private final class NotchHostingView: NSHostingView<NotchView> {
+    var onEnter: () -> Void = {}
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        for area in trackingAreas where area.owner === self && area.userInfo?["notch"] != nil { removeTrackingArea(area) }
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+                                       owner: self, userInfo: ["notch": true]))
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        super.mouseEntered(with: event)
+        onEnter()
+    }
+}
+
+@Observable
+final class NotchController {
+    let spotify = Spotify()
+    let clipboard = Clipboard()
+    let weather = Weather()
+    private(set) var isOpen = false
+    private(set) var isClipboardOpen = false
+    /// Width of the now-playing strip on each side of the closed notch, 0 when nothing plays.
+    private(set) var sideWidth: CGFloat = 0
+
+    @ObservationIgnored private let settings = SettingsWindow()
+    @ObservationIgnored private var panel: NSPanel?
+    @ObservationIgnored private var layout: NotchLayout?
+    @ObservationIgnored private var tasks: [Task<Void, Never>] = []
+    @ObservationIgnored private var animationEnd = ContinuousClock.now
+
+    func start() {
+        clipboard.start()
+        Task { await followSpotify() }
+        weather.start()
+        updateScreen()
+        Preferences.shared.onSizeChange = { [weak self] in self?.updateScreen() }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(updateScreen), name: NSApplication.didChangeScreenParametersNotification, object: nil)
+    }
+
+    /// shortcut: only the built-in notch, add a floating bar when external displays matter
+    @objc private func updateScreen() {
+        let new = NSScreen.screens.lazy.compactMap {
+            NotchLayout(screen: $0.frame, topInset: $0.safeAreaInsets.top,
+                        left: $0.auxiliaryTopLeftArea, right: $0.auxiliaryTopRightArea,
+                        scale: Preferences.shared.size.scale, isWide: Preferences.shared.isWide)
+        }.first
+        guard new != layout else { return }
+        if let new, isOpen, settings.isVisible, let panel, let view = panel.contentView as? NotchHostingView {
+            // Resize in place, so the change is visible from the settings window.
+            layout = new
+            view.rootView = NotchView(controller: self, layout: new)
+            panel.setFrame(openFrame(new), display: true)
+            return
+        }
+        cancelTasks()
+        isOpen = false
+        isClipboardOpen = false
+        layout = new
+        panel?.orderOut(nil)
+        panel = new.map(makePanel)
+        panel?.orderFrontRegardless()
+    }
+
+    private func makePanel(_ layout: NotchLayout) -> NSPanel {
+        let panel = NotchPanel(contentRect: closedFrame(layout), styleMask: [.borderless, .nonactivatingPanel],
+                               backing: .buffered, defer: false)
+        panel.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
+        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        let view = NotchHostingView(rootView: NotchView(controller: self, layout: layout))
+        view.sizingOptions = []
+        view.safeAreaRegions = []
+        view.onEnter = { [weak self] in self?.openIfHovered() }
+        panel.contentView = view
+        panel.setFrame(closedFrame(layout), display: true)
+        return panel
+    }
+
+    private func openIfHovered() {
+        guard let layout, NotchLayout.contains(NSEvent.mouseLocation, in: closedFrame(layout)) else { return }
+        open(hovered: true)
+    }
+
+    func open(hovered: Bool = false) {
+        guard !isOpen, let panel, let layout else { return }
+        cancelTasks()
+        panel.setFrame(openFrame(layout), display: true)
+        animate { isOpen = true }
+        weather.refreshIfStale()
+        if Preferences.shared.showsMusic {
+            Task {
+                await waitForAnimation()
+                await spotify.refresh()
+            }
+        }
+        tasks = [Task { await closeWhenPointerLeaves(hasEntered: hovered) }]
+    }
+
+    private func closeWhenPointerLeaves(hasEntered: Bool) async {
+        // Opened without the mouse, it stays open until the pointer has been inside once.
+        var hasEntered = hasEntered
+        var misses = 0
+        while misses < 2 {
+            do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+            guard let layout else { return }
+            let pointer = NSEvent.mouseLocation
+            let isInside = NotchLayout.contains(pointer, in: isClipboardOpen ? layout.expandedWithClipboard : layout.expanded)
+                // The closed strip can be wider than the panel: leaving through it would open the panel again.
+                || NotchLayout.contains(pointer, in: closedFrame(layout))
+            if settings.isVisible || isInside {
+                hasEntered = true
+                misses = 0
+            } else if hasEntered {
+                misses += 1
+            }
+        }
+        close()
+    }
+
+    func close() {
+        guard isOpen else { return }
+        cancelTasks()
+        animate {
+            isOpen = false
+            isClipboardOpen = false
+        }
+        shrinkAfterAnimation()
+    }
+
+    /// The window only covers what is visible, so it never blocks clicks on the rest of the menu bar.
+    private func shrinkAfterAnimation() {
+        tasks = [Task {
+            await waitForAnimation()
+            guard !Task.isCancelled, let panel, let layout else { return }
+            panel.setFrame(closedFrame(layout).integral, display: true)
+            openIfHovered()
+        }]
+    }
+
+    private func closedFrame(_ layout: NotchLayout) -> CGRect { layout.closed(sideWidth: sideWidth) }
+
+    /// Also covers the closed strip, which can be wider than the panel, so nothing is cut while it opens or closes.
+    /// Whole points: AppKit would round the frame and shift everything by a pixel.
+    private func openFrame(_ layout: NotchLayout) -> CGRect {
+        layout.expandedWithClipboard.union(closedFrame(layout)).integral
+    }
+
+    /// shortcut: asks Spotify every 2 s while closed, listen to its playback notifications if that ever costs battery
+    private func followSpotify() async {
+        while true {
+            await waitForAnimation()
+            if Preferences.shared.showsMusic { await spotify.refresh() }
+            updateNowPlaying()
+            try? await Task.sleep(for: .seconds(isOpen ? 1 : 2))
+        }
+    }
+
+    private func updateNowPlaying() {
+        let preferences = Preferences.shared
+        let isShown = preferences.showsMusic && preferences.showsNowPlaying && spotify.playingTrack != nil
+        let new = isShown ? NotchLayout.nowPlayingWidth : 0
+        guard new != sideWidth else { return }
+        if let panel, let layout {
+            panel.setFrame(panel.frame.union(layout.closed(sideWidth: new)).integral, display: true)
+        }
+        animate { sideWidth = new }
+        if !isOpen {
+            cancelTasks()
+            shrinkAfterAnimation()
+        }
+    }
+
+    func openSettings() {
+        guard let layout, let screen = panel?.screen else { return }
+        settings.show(beside: layout.notch, on: screen.visibleFrame)
+    }
+
+    func toggleClipboard() {
+        animate { isClipboardOpen.toggle() }
+    }
+
+    private func cancelTasks() {
+        tasks.forEach { $0.cancel() }
+        tasks = []
+    }
+
+    private func animate(_ change: () -> Void) {
+        // Settles the new window size first, or the card would also slide sideways to its new center.
+        panel?.contentView?.layoutSubtreeIfNeeded()
+        animationEnd = .now + .milliseconds(550)
+        withAnimation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .smooth(duration: 0.35), change)
+    }
+
+    /// Asking Spotify blocks the main thread and resizing the window redraws it, so both wait until nothing moves.
+    private func waitForAnimation() async {
+        while animationEnd > .now, !Task.isCancelled { try? await Task.sleep(until: animationEnd) }
+    }
+}

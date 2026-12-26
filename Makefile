@@ -1,0 +1,23 @@
+NAME := Notchy
+
+.DEFAULT_GOAL := help
+.PHONY: help build run stop test clean
+
+help: ## Show this list
+	@awk -F ':.*## ' '/^[a-z]+:.*## / { printf "  make %-7s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
+
+build: ## Build and sign Notchy.app
+	./build.sh
+
+run: build stop ## Build it and open the new version, closing the old one
+	open $(NAME).app
+
+stop: ## Quit Notchy (its clipboard history is lost)
+	@pkill -x $(NAME) || true
+	@while pgrep -x $(NAME) > /dev/null; do sleep 0.1; done
+
+test: ## Run the tests
+	swift test
+
+clean: ## Delete everything that was built
+	rm -rf .build $(NAME).app

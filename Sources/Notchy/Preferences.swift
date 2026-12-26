@@ -1,0 +1,99 @@
+import Foundation
+import Observation
+
+/// Changes are only a preview until they are saved.
+@Observable
+@dynamicMemberLookup
+final class Preferences {
+    enum Size: String, CaseIterable {
+        case small, medium, large
+
+        var scale: CGFloat {
+            switch self {
+            case .small: 0.85
+            case .medium: 1
+            case .large: 1.25
+            }
+        }
+    }
+
+    struct Values: Equatable {
+        var size = Size.medium
+        var style = Style()
+        var showsMusic = true
+        var showsNowPlaying = true
+        var showsWeather = true
+        var weatherSite = WeatherSite.yr
+        /// Nil for the current location.
+        var weatherPlace: Place?
+        var showsClock = true
+        var savesClipboard = true
+        var historyLimit = 20
+
+        /// All three columns need a wider panel.
+        var isWide: Bool { showsMusic && showsWeather && showsClock }
+    }
+
+    static let shared = Preferences()
+
+    /// What was last saved. Anything that deletes data must follow this, never the preview.
+    private(set) var saved: Values
+    /// What the panel shows, and what the settings window edits.
+    private var preview: Values {
+        didSet {
+            if preview.size != oldValue.size || preview.isWide != oldValue.isWide { onSizeChange() }
+            if preview.weatherPlace != oldValue.weatherPlace { onPlaceChange() }
+        }
+    }
+
+    @ObservationIgnored var onSizeChange: () -> Void = {}
+    @ObservationIgnored var onPlaceChange: () -> Void = {}
+    @ObservationIgnored private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        var values = Values()
+        func read(_ key: String, _ path: WritableKeyPath<Values, Bool>) {
+            if let value = defaults.object(forKey: key) as? Bool { values[keyPath: path] = value }
+        }
+        if let size = defaults.string(forKey: "size").flatMap(Size.init) { values.size = size }
+        if let site = defaults.string(forKey: "weatherSite").flatMap(WeatherSite.init) { values.weatherSite = site }
+        values.weatherPlace = defaults.data(forKey: "weatherPlace").flatMap { try? JSONDecoder().decode(Place.self, from: $0) }
+        if let data = defaults.data(forKey: "style"), let style = try? JSONDecoder().decode(Style.self, from: data) {
+            values.style = style
+        }
+        read("showsMusic", \.showsMusic)
+        read("showsNowPlaying", \.showsNowPlaying)
+        read("showsWeather", \.showsWeather)
+        read("showsClock", \.showsClock)
+        read("savesClipboard", \.savesClipboard)
+        if let limit = defaults.object(forKey: "historyLimit") as? Int { values.historyLimit = max(1, limit) }
+        saved = values
+        preview = values
+    }
+
+    var isWide: Bool { preview.isWide }
+
+    subscript<Value>(dynamicMember path: WritableKeyPath<Values, Value>) -> Value {
+        get { preview[keyPath: path] }
+        set { preview[keyPath: path] = newValue }
+    }
+
+    var hasChanges: Bool { preview != saved }
+
+    func save() {
+        defaults.set(preview.size.rawValue, forKey: "size")
+        defaults.set(try? JSONEncoder().encode(preview.style), forKey: "style")
+        defaults.set(preview.showsMusic, forKey: "showsMusic")
+        defaults.set(preview.showsNowPlaying, forKey: "showsNowPlaying")
+        defaults.set(preview.showsWeather, forKey: "showsWeather")
+        defaults.set(preview.showsClock, forKey: "showsClock")
+        defaults.set(preview.weatherSite.rawValue, forKey: "weatherSite")
+        defaults.set(preview.weatherPlace.flatMap { try? JSONEncoder().encode($0) }, forKey: "weatherPlace")
+        defaults.set(preview.savesClipboard, forKey: "savesClipboard")
+        defaults.set(preview.historyLimit, forKey: "historyLimit")
+        saved = preview
+    }
+
+    func discard() { if hasChanges { preview = saved } }
+}

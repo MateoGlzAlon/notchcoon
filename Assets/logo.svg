@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- the screen -->
+  <clipPath id="screen"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
+  <g clip-path="url(#screen)">
+    <rect x="100" y="100" width="824" height="824" fill="#6C5CE7"/>
+    <!-- ears and head -->
+    <path d="M262 470L250 268L430 340H594L774 268L762 470L836 636Q700 812 512 812Q324 812 188 636Z" fill="#FFF" stroke="#FFF" stroke-width="56" stroke-linejoin="round"/>
+    <!-- mask -->
+    <path d="M208 640Q276 458 404 458Q490 458 512 560Q534 458 620 458Q748 458 816 640Q664 710 512 620Q360 710 208 640Z" fill="#000" stroke="#000" stroke-width="16" stroke-linejoin="round"/>
+    <circle cx="396" cy="568" r="38" fill="#FFF"/>
+    <circle cx="628" cy="568" r="38" fill="#FFF"/>
+    <!-- nose -->
+    <ellipse cx="512" cy="738" rx="62" ry="44" fill="#000"/>
+    <!-- the notch -->
+    <path d="M322 90H702V182Q702 236 648 236H376Q322 236 322 182Z" fill="#000"/>
+  </g>
+</svg>

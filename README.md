@@ -43,7 +43,7 @@ Notchy has no Dock icon and no window: it lives in the notch.
 
 The first time you open it, it sets itself to open at login. You can turn that off in **Settings > General**. Open it from Applications that first time, so macOS remembers that copy.
 
-To update it, run `git pull`, `make build` and `make stop`, and repeat steps 2 and 3.
+To update it, run `git pull`, `make run`, and repeat steps 2 and 3.
 
 ## How to use it
 

@@ -84,6 +84,7 @@ final class NotchController {
         panel.backgroundColor = .clear
         panel.hasShadow = false
         panel.hidesOnDeactivate = false
+        panel.canHide = false
         panel.isReleasedWhenClosed = false
         let view = NotchHostingView(rootView: NotchView(controller: self, layout: layout))
         view.sizingOptions = []

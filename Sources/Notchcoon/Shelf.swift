@@ -23,21 +23,20 @@ final class Shelf: NSObject, NSDraggingSource {
     func clear() { items = [] }
 
     func removeMissing() {
-        let existing = items.filter { FileManager.default.fileExists(atPath: $0.path) }
+        let existing = items.filter(Self.exists)
         if existing != items { items = existing }
     }
 
     func drag(_ urls: [URL], from view: NSView, with event: NSEvent) {
-        removeMissing()
         let pointer = view.convert(event.locationInWindow, from: nil)
-        let dragged = urls.filter(items.contains).map { url in
+        let dragged = urls.filter(Self.exists).map { url in
             let item = NSDraggingItem(pasteboardWriter: url as NSURL)
             item.setDraggingFrame(NSRect(x: pointer.x - 24, y: pointer.y - 24, width: 48, height: 48),
                                   contents: NSWorkspace.shared.icon(forFile: url.path))
             return item
         }
         // AppKit raises an exception without items.
-        guard !dragged.isEmpty else { return }
+        guard !dragged.isEmpty else { return removeMissing() }
         view.beginDraggingSession(with: dragged, event: event, source: self).draggingFormation = .pile
     }
 
@@ -49,5 +48,11 @@ final class Shelf: NSObject, NSDraggingSource {
 
     func draggingSession(_ session: NSDraggingSession, willBeginAt screenPoint: NSPoint) { isDragging = true }
 
-    func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) { isDragging = false }
+    func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+        isDragging = false
+        // Not before: it could remove the view the drag comes from, which would cancel it.
+        removeMissing()
+    }
+
+    private static func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
 }

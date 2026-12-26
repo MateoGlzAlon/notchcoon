@@ -121,7 +121,8 @@ final class NotchController {
             do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
             guard let layout else { return }
             let pointer = NSEvent.mouseLocation
-            let isInside = NotchLayout.contains(pointer, in: isClipboardOpen ? layout.expandedWithClipboard : layout.expanded)
+            let showsClipboard = isClipboardOpen && Preferences.shared.savesClipboard
+            let isInside = NotchLayout.contains(pointer, in: showsClipboard ? layout.expandedWithClipboard : layout.expanded)
                 // The closed strip can be wider than the panel: leaving through it would open the panel again.
                 || NotchLayout.contains(pointer, in: closedFrame(layout))
             if settings.isVisible || isInside {

@@ -152,8 +152,8 @@ final class Weather: NSObject, CLLocationManagerDelegate {
     private func fail(for place: Place?) {
         guard place == Preferences.shared.weatherPlace else { return }
         isBusy = false
-        // Keep showing the previous forecast if there is one.
-        if case .loaded = state { return }
+        // Keep showing the previous forecast while it is recent.
+        if case .loaded = state, Date.now.timeIntervalSince(lastUpdate) < 3 * 60 * 60 { return }
         state = .failed
     }
 }

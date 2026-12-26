@@ -109,26 +109,26 @@ struct NotchView: View {
             .padding(.horizontal, 14)
             .frame(height: layout.notch.height)
 
-            HStack(spacing: 16) {
+            HStack(spacing: sized(24)) {
                 let preferences = Preferences.shared
                 if preferences.showsMusic {
                     MusicView(spotify: controller.spotify).frame(maxWidth: .infinity)
                 }
                 if preferences.showsWeather {
                     WeatherView(weather: controller.weather)
-                        .frame(maxWidth: preferences.showsMusic ? sized(116) : .infinity)
+                        .frame(maxWidth: preferences.showsMusic ? sized(112) : .infinity)
                         .onAppear(perform: controller.weather.refreshIfStale)
                 }
                 if preferences.showsClock {
-                    ClockView().frame(maxWidth: preferences.showsMusic ? sized(114) : .infinity)
+                    ClockView().frame(maxWidth: preferences.showsMusic ? sized(100) : .infinity)
                 }
                 if !preferences.showsMusic, !preferences.showsWeather, !preferences.showsClock {
                     Notice(text: "Choose what to show in Settings", action: ("Settings", controller.openSettings))
                 }
             }
             .padding(.horizontal, 20)
-            .padding(.top, 6)
-            .padding(.bottom, 18)
+            .padding(.top, 4)
+            .padding(.bottom, 14)
         }
     }
 }
@@ -225,7 +225,8 @@ private struct MusicView: View {
                 .accessibilityLabel("Open Spotify")
                 .help("Open Spotify")
 
-                VStack(alignment: .leading, spacing: 3) {
+                // Centered, so a short title leaves the same space on both sides.
+                VStack(spacing: 3) {
                     Text(track.title).font(.ui(13, .semibold)).lineLimit(2)
                     Text(track.artist).font(.ui(11)).lineLimit(1)
                     if !track.album.isEmpty {
@@ -238,9 +239,9 @@ private struct MusicView: View {
                             .foregroundStyle(.tint)
                         IconButton("Next", symbol: "forward.fill", size: sized(14), area: sized(28)) { spotify.send(.next) }
                     }
-                    .padding(.leading, -6)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
             }
             .frame(maxHeight: .infinity)
         }

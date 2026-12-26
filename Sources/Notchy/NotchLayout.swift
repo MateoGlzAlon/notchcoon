@@ -9,7 +9,7 @@ nonisolated struct NotchLayout: Equatable {
     static let gap: CGFloat = 8
     static let baseWidth: CGFloat = 460
     /// With room for music, weather and clock side by side.
-    static let wideWidth: CGFloat = 590
+    static let wideWidth: CGFloat = 550
     let clipboardHeight: CGFloat
 
     init?(screen: CGRect, topInset: CGFloat, left: CGRect?, right: CGRect?, scale: CGFloat = 1, isWide: Bool = false) {

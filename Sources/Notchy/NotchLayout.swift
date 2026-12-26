@@ -23,17 +23,9 @@ nonisolated struct NotchLayout: Equatable {
     /// The notch plus a strip on each side: the camera hides everything drawn in the middle.
     func closed(sideWidth: CGFloat) -> CGRect { notch.insetBy(dx: -sideWidth, dy: 0) }
 
-    @MainActor static let titleFont = NSFont.systemFont(ofSize: 11, weight: .semibold)
-    @MainActor static let artistFont = NSFont.systemFont(ofSize: 11)
-
-    /// Both strips are equally wide, so the notch stays centered. Very long titles are cut, to leave room for the menus.
-    @MainActor static func sideWidth(title: String, artist: String) -> CGFloat {
-        func width(_ text: String, _ font: NSFont) -> CGFloat { (text as NSString).size(withAttributes: [.font: font]).width }
-        let left = 22 + width(title, titleFont)
-        let right = 18 + width(artist, artistFont)
-        // Outer margin 9, spacing 7, camera clearance 8, and 2 for rounding.
-        return min(max(left, right).rounded(.up) + 26, 190)
-    }
+    /// Width of each strip while music plays. Always the same, so the notch never resizes between songs:
+    /// text that does not fit ends in an ellipsis, and the open panel has more room for it.
+    static let nowPlayingWidth: CGFloat = 160
 
     /// The pointer rests exactly on the top edge of the screen, which `CGRect.contains` excludes.
     static func contains(_ point: CGPoint, in rect: CGRect) -> Bool {

@@ -58,11 +58,11 @@ struct NotchView: View {
                 HStack(spacing: layout.notch.width + 16) {
                     HStack(spacing: 7) {
                         Artwork(image: controller.spotify.cover, side: 22, radius: 6)
-                        Text(track.title).font(Font(NotchLayout.titleFont))
+                        Text(track.title).font(.system(size: 11, weight: .semibold))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 7) {
-                        Text(track.artist).font(Font(NotchLayout.artistFont)).foregroundStyle(.secondary)
+                        Text(track.artist).font(.system(size: 11)).foregroundStyle(.secondary)
                         Equalizer(color: style.accent.nsColor).fixedSize()
                     }
                     .frame(maxWidth: .infinity, alignment: .trailing)

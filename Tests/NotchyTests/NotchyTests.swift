@@ -21,14 +21,6 @@ struct NotchLayoutTests {
         #expect(!NotchLayout.contains(CGPoint(x: 700, y: 1107), in: layout.notch))
     }
 
-    @Test func stripFitsTheTextUpToALimit() {
-        let short = NotchLayout.sideWidth(title: "Hi", artist: "Me")
-        let long = NotchLayout.sideWidth(title: "BAILE INoLVIDABLE", artist: "Bad Bunny")
-        #expect(short < long && long < 190)
-        #expect(NotchLayout.sideWidth(title: "Hi", artist: "A much longer artist name") > short)
-        #expect(NotchLayout.sideWidth(title: String(repeating: "Long ", count: 40), artist: "Me") == 190)
-    }
-
     @Test func screenWithoutNotch() {
         #expect(NotchLayout(screen: screen, topInset: 0, left: nil, right: nil) == nil)
     }

@@ -175,8 +175,8 @@ final class NotchController {
 
     private func updateNowPlaying() {
         let preferences = Preferences.shared
-        let track = preferences.showsMusic && preferences.showsNowPlaying ? spotify.playingTrack : nil
-        let new = track.map { NotchLayout.sideWidth(title: $0.title, artist: $0.artist) } ?? 0
+        let isShown = preferences.showsMusic && preferences.showsNowPlaying && spotify.playingTrack != nil
+        let new = isShown ? NotchLayout.nowPlayingWidth : 0
         guard new != sideWidth else { return }
         if let panel, let layout {
             panel.setFrame(panel.frame.union(layout.closed(sideWidth: new)).integral, display: true)

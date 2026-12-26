@@ -93,8 +93,10 @@ struct ClipboardHistoryTests {
         let old = try png(width: 20), new = try png(width: 30)
         history.add(try #require(ClipboardItem(image: old, type: .png)))
         history.add(try #require(ClipboardItem(text: "a")))
-        history.add(try #require(ClipboardItem(image: new, type: .png)), maxImageBytes: new.count)
+        history.add(try #require(ClipboardItem(image: new, type: .png)), maxBytes: new.count + 1)
         #expect(history.items.map(\.content) == [.image(new, .png), .text("a")])
+        history.add(try #require(ClipboardItem(text: "long")), maxBytes: 4)
+        #expect(history.items.map(\.content) == [.text("long")])
     }
 
     @Test func ignoresSecrets() {

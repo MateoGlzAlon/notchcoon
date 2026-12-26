@@ -1,0 +1,240 @@
+import SwiftUI
+
+struct NotchView: View {
+    let controller: NotchController
+    let layout: NotchLayout
+
+    var body: some View {
+        VStack(spacing: NotchLayout.gap) {
+            mainCard
+            if controller.isClipboardOpen {
+                ClipboardView(clipboard: controller.clipboard)
+                    .padding(14)
+                    .frame(width: layout.expanded.width, height: NotchLayout.clipboardHeight)
+                    .glassEffect(Self.glass, in: .rect(cornerRadius: 28))
+                    .transition(.scale(scale: 0.94, anchor: .top).combined(with: .opacity))
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .environment(\.colorScheme, .dark)
+    }
+
+    /// Slightly darkened so white text stays readable over light windows.
+    private static let glass = Glass.regular.tint(.black.opacity(0.35))
+
+    private var mainCard: some View {
+        let isOpen = controller.isOpen
+        let size = isOpen ? layout.expanded.size : layout.notch.size
+        let radius: CGFloat = isOpen ? 32 : 10
+        let shape = UnevenRoundedRectangle(bottomLeadingRadius: radius, bottomTrailingRadius: radius, style: .continuous)
+        return ZStack(alignment: .top) {
+            if isOpen {
+                content
+                    .frame(width: size.width, height: size.height)
+                    .transition(.opacity)
+            }
+        }
+        .frame(width: size.width, height: size.height, alignment: .top)
+        .background {
+            // Solid black at the top so the glass seems to flow out of the notch.
+            LinearGradient(stops: [
+                .init(color: .black, location: 0),
+                .init(color: .black.opacity(isOpen ? 0 : 1), location: 0.55),
+            ], startPoint: .top, endPoint: .bottom)
+        }
+        .clipShape(shape)
+        .glassEffect(isOpen ? Self.glass : .identity, in: shape)
+    }
+
+    private var content: some View {
+        VStack(spacing: 0) {
+            HStack {
+                IconButton("Clipboard", symbol: controller.isClipboardOpen ? "clipboard.fill" : "clipboard",
+                           size: 13, action: controller.toggleClipboard)
+                Spacer()
+                IconButton("Quit Notchy", symbol: "power") { NSApp.terminate(nil) }
+            }
+            .padding(.horizontal, 14)
+            .frame(height: layout.notch.height)
+
+            HStack(spacing: 16) {
+                MusicView(spotify: controller.spotify).frame(maxWidth: .infinity)
+                WeatherView(weather: controller.weather).frame(width: 116)
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 6)
+            .padding(.bottom, 18)
+        }
+    }
+}
+
+private struct PressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
+private struct IconButton: View {
+    let label: String
+    let symbol: String
+    let size: CGFloat
+    let action: () -> Void
+
+    init(_ label: String, symbol: String, size: CGFloat = 12, action: @escaping () -> Void) {
+        (self.label, self.symbol, self.size, self.action) = (label, symbol, size, action)
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: size))
+                .frame(width: 28, height: 28)
+                .contentShape(.rect)
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel(label)
+        .help(label)
+    }
+}
+
+/// Message plus the one action that fixes it.
+private struct Notice: View {
+    let text: String
+    var action: (label: String, run: () -> Void)?
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Text(text).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            if let action { Button(action.label, action: action.run).buttonStyle(.bordered).buttonBorderShape(.capsule) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+private func openPrivacySettings(_ pane: String) {
+    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!)
+}
+
+private struct MusicView: View {
+    let spotify: Spotify
+
+    var body: some View {
+        switch spotify.state {
+        case .closed: Notice(text: "Spotify is closed", action: ("Open Spotify", spotify.launch))
+        case .stopped: Notice(text: "Nothing is playing on Spotify")
+        case .failed: Notice(text: "Spotify is not responding")
+        case .denied:
+            Notice(text: "Notchy is not allowed to control Spotify",
+                   action: ("Open Settings", { openPrivacySettings("Privacy_Automation") }))
+        case .track(let track):
+            HStack(spacing: 14) {
+                AsyncImage(url: track.artwork) { $0.resizable().scaledToFill() } placeholder: {
+                    Image(systemName: "music.note").font(.title).frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(.white.opacity(0.1))
+                }
+                .frame(width: 92, height: 92)
+                .clipShape(.rect(cornerRadius: 16, style: .continuous))
+                .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
+                .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(track.title).font(.headline).lineLimit(2)
+                    Text(track.artist).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    HStack(spacing: 4) {
+                        IconButton("Previous", symbol: "backward.fill", size: 14) { spotify.send(.previous) }
+                        IconButton(track.isPlaying ? "Pause" : "Play",
+                                   symbol: track.isPlaying ? "pause.fill" : "play.fill", size: 20) { spotify.send(.playpause) }
+                        IconButton("Next", symbol: "forward.fill", size: 14) { spotify.send(.next) }
+                    }
+                    .padding(.leading, -6)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxHeight: .infinity)
+        }
+    }
+}
+
+private struct ClipboardView: View {
+    let clipboard: Clipboard
+
+    var body: some View {
+        switch clipboard.access {
+        case .notActivated:
+            Notice(text: "Keeps the latest text you copy", action: ("Turn on clipboard", clipboard.activate))
+        case .needsSettings:
+            Notice(text: "Always allow Notchy to paste from other apps",
+                   action: ("Open Settings", { openPrivacySettings("Privacy_Pasteboard") }))
+        case .allowed where clipboard.history.items.isEmpty:
+            Notice(text: "Copy some text and it will show up here")
+        case .allowed:
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("Clipboard").font(.headline)
+                    Spacer()
+                    IconButton("Clear history", symbol: "trash", size: 11, action: clipboard.clear)
+                }
+                .padding(.leading, 6)
+                .frame(height: 22)
+                ScrollView {
+                    LazyVStack(spacing: 4) {
+                        ForEach(clipboard.history.items, id: \.self) { text in
+                            Button { clipboard.copy(text) } label: {
+                                Text(text.prefix(200).split(whereSeparator: \.isNewline).joined(separator: " "))
+                                    .font(.callout)
+                                    .lineLimit(1)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 8)
+                                    .background(.white.opacity(0.1), in: .rect(cornerRadius: 14, style: .continuous))
+                                    .contentShape(.rect)
+                            }
+                            .buttonStyle(PressStyle())
+                            .help("Copy again")
+                        }
+                    }
+                }
+                .scrollIndicators(.never)
+            }
+        }
+    }
+}
+
+private struct WeatherView: View {
+    let weather: Weather
+
+    var body: some View {
+        switch weather.state {
+        case .loading: Notice(text: "Loading weather…")
+        case .failed: Notice(text: "Could not load the weather", action: ("Retry", weather.refreshIfStale))
+        case .denied:
+            Notice(text: "No location access",
+                   action: ("Open Settings", { openPrivacySettings("Privacy_LocationServices") }))
+        case .loaded(let forecast, let city):
+            let summary = forecast.summary
+            VStack(spacing: 3) {
+                if let city { Text(city).font(.caption).lineLimit(1) }
+                HStack(spacing: 6) {
+                    Image(systemName: summary.symbol).symbolRenderingMode(.multicolor).font(.title2)
+                    Text(degrees(forecast.current.temperature_2m)).font(.system(size: 30, weight: .light, design: .rounded)).monospacedDigit()
+                }
+                Text(summary.text).font(.caption)
+                if let high = forecast.daily.temperature_2m_max.first, let low = forecast.daily.temperature_2m_min.first {
+                    Text("↑\(degrees(high)) ↓\(degrees(low))").font(.caption).foregroundStyle(.secondary)
+                        .accessibilityLabel("High \(degrees(high)), low \(degrees(low))")
+                }
+                // Open-Meteo's licence (CC BY 4.0) requires attribution.
+                Link("Open-Meteo", destination: URL(string: "https://open-meteo.com/")!)
+                    .font(.system(size: 9)).foregroundStyle(.secondary)
+            }
+            .frame(maxHeight: .infinity)
+        }
+    }
+
+    private func degrees(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0)).locale(Locale(identifier: "en"))) + "°"
+    }
+}

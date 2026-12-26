@@ -108,7 +108,7 @@ macOS asks for each one when it is needed. All are in **System Settings > Privac
 
 ## Known limits
 
-- It only appears on the built-in screen, not on external displays.
+- It only appears on the built-in screen, not on external displays. With the lid closed there is no panel: to quit Notchy, open the lid or use Activity Monitor.
 - It only works with Spotify.
 - Pasting on click expects a keyboard layout with V in the QWERTY position.
 

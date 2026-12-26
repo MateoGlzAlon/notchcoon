@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Testing
 @testable import Notchy
 
@@ -25,17 +25,62 @@ struct NotchLayoutTests {
 }
 
 struct ClipboardHistoryTests {
-    @Test func newestFirstWithoutDuplicates() {
-        var history = ClipboardHistory()
-        for text in ["a", "b", "a", "  \n"] { history.add(text) }
-        #expect(history.items == ["a", "b"])
+    func png(width: Int) throws -> Data {
+        let bitmap = try #require(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: 10, bitsPerSample: 8, samplesPerPixel: 4,
+            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        return try #require(bitmap.representation(using: .png, properties: [:]))
     }
 
-    @Test func dropsTheOldest() {
+    /// Goes through a private pasteboard, never the user's.
+    func item(_ values: [NSPasteboard.PasteboardType: Data]) -> ClipboardItem? {
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        pasteboard.declareTypes(Array(values.keys), owner: nil)
+        for (type, data) in values { pasteboard.setData(data, forType: type) }
+        return ClipboardItem(pasteboard: pasteboard)
+    }
+
+    @Test func newestFirstWithoutDuplicates() throws {
         var history = ClipboardHistory()
-        for number in 0...ClipboardHistory.limit { history.add("\(number)") }
+        for text in ["a", "b", "a"] { history.add(try #require(ClipboardItem(text: text))) }
+        #expect(history.items.map(\.content) == [.text("a"), .text("b")])
+        #expect(ClipboardItem(text: "  \n") == nil)
+    }
+
+    @Test func dropsTheOldest() throws {
+        var history = ClipboardHistory()
+        for number in 0...ClipboardHistory.limit { history.add(try #require(ClipboardItem(text: "\(number)"))) }
         #expect(history.items.count == ClipboardHistory.limit)
-        #expect(!history.items.contains("0"))
+        #expect(!history.items.contains { $0.content == .text("0") })
+    }
+
+    @Test func imageSurvivesTheRoundTrip() throws {
+        let data = try png(width: 20)
+        let image = try #require(item([.png: data]))
+        #expect(image.content == .image(data, .png))
+        #expect(image.pixelSize == CGSize(width: 20, height: 10))
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        #expect(image.write(to: pasteboard))
+        #expect(pasteboard.data(forType: .png) == data)
+    }
+
+    @Test func choosesBetweenTextAndImage() throws {
+        let image = try png(width: 20), text = Data("hello".utf8)
+        #expect(item([.png: image, .string: text])?.content == .text("hello"))
+        #expect(item([.png: image, .string: text, .URL: Data("https://example.com".utf8)])?.content == .image(image, .png))
+        #expect(item([.png: Data("broken".utf8)]) == nil)
+        #expect(item([.png: image, .init("org.nspasteboard.ConcealedType"): Data()]) == nil)
+    }
+
+    @Test func oldImagesMakeRoomForNewOnes() throws {
+        var history = ClipboardHistory()
+        let old = try png(width: 20), new = try png(width: 30)
+        history.add(try #require(ClipboardItem(image: old, type: .png)))
+        history.add(try #require(ClipboardItem(text: "a")))
+        history.add(try #require(ClipboardItem(image: new, type: .png)), maxImageBytes: new.count)
+        #expect(history.items.map(\.content) == [.image(new, .png), .text("a")])
     }
 
     @Test func ignoresSecrets() {

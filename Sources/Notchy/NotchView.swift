@@ -164,12 +164,12 @@ private struct ClipboardView: View {
     var body: some View {
         switch clipboard.access {
         case .notActivated:
-            Notice(text: "Keeps the latest text you copy", action: ("Turn on clipboard", clipboard.activate))
+            Notice(text: "Keeps the latest text and images you copy", action: ("Turn on clipboard", clipboard.activate))
         case .needsSettings:
             Notice(text: "Always allow Notchy to paste from other apps",
                    action: ("Open Settings", { openPrivacySettings("Privacy_Pasteboard") }))
         case .allowed where clipboard.history.items.isEmpty:
-            Notice(text: "Copy some text and it will show up here")
+            Notice(text: "Copy something and it will show up here")
         case .allowed:
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
@@ -181,11 +181,9 @@ private struct ClipboardView: View {
                 .frame(height: 22)
                 ScrollView {
                     LazyVStack(spacing: 4) {
-                        ForEach(clipboard.history.items, id: \.self) { text in
-                            Button { clipboard.copy(text) } label: {
-                                Text(text.prefix(200).split(whereSeparator: \.isNewline).joined(separator: " "))
-                                    .font(.callout)
-                                    .lineLimit(1)
+                        ForEach(clipboard.history.items) { item in
+                            Button { clipboard.copy(item) } label: {
+                                ClipboardRow(item: item)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 8)
@@ -198,6 +196,34 @@ private struct ClipboardView: View {
                     }
                 }
                 .scrollIndicators(.never)
+            }
+        }
+    }
+}
+
+private struct ClipboardRow: View {
+    let item: ClipboardItem
+
+    var body: some View {
+        switch item.content {
+        case .text(let text):
+            Text(text.prefix(200).split(whereSeparator: \.isNewline).joined(separator: " "))
+                .font(.callout)
+                .lineLimit(1)
+        case .image:
+            HStack(spacing: 10) {
+                if let thumbnail = item.thumbnail {
+                    Image(decorative: thumbnail, scale: 1)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 72, height: 48)
+                        .clipShape(.rect(cornerRadius: 8, style: .continuous))
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Image").font(.callout)
+                    Text(verbatim: "\(Int(item.pixelSize.width)) × \(Int(item.pixelSize.height))")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
         }
     }

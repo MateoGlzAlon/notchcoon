@@ -23,6 +23,8 @@ final class Spotify {
     var playingTrack: Track? {
         if case .track(let track) = state, track.isPlaying { track } else { nil }
     }
+    /// Spotify hangs: every question blocks the main thread until it times out, so ask less often.
+    private(set) var hasTimedOut = false
     private var isRefreshing = false
     private nonisolated static let bundleID = "com.spotify.client"
 
@@ -58,6 +60,7 @@ final class Spotify {
     }
 
     private func readTrack() async {
+        hasTimedOut = false
         // Asked first because sending the script would launch Spotify.
         guard isRunning else { return update(.closed) }
         let permission = await Self.requestPermission()
@@ -66,7 +69,10 @@ final class Spotify {
             return update(permission == OSStatus(errAEEventNotPermitted) ? .denied : .failed)
         }
         var error: NSDictionary?
-        guard let result = query?.executeAndReturnError(&error), error == nil else { return update(.failed) }
+        guard let result = query?.executeAndReturnError(&error), error == nil else {
+            hasTimedOut = error?[NSAppleScript.errorNumber] as? Int == errAETimeout
+            return update(.failed)
+        }
         guard result.numberOfItems == 5 else { return update(.stopped) }
         update(.track(Track(
             isPlaying: result.atIndex(1)?.booleanValue ?? false,

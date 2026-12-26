@@ -169,7 +169,7 @@ final class NotchController {
             await waitForAnimation()
             if Preferences.shared.showsMusic { await spotify.refresh() }
             updateNowPlaying()
-            try? await Task.sleep(for: .seconds(isOpen ? 1 : 2))
+            try? await Task.sleep(for: .seconds(spotify.hasTimedOut ? 10 : isOpen ? 1 : 2))
         }
     }
 

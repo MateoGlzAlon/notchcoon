@@ -1,4 +1,4 @@
-NAME := Notchy
+NAME := Notchcoon
 
 .DEFAULT_GOAL := help
 .PHONY: help build run renew update certificate stop test clean
@@ -6,7 +6,7 @@ NAME := Notchy
 help: ## Show this list
 	@awk -F ':.*## ' '/^[a-z]+:.*## / { printf "  make %-11s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
-build: ## Build and sign Notchy.app
+build: ## Build and sign Notchcoon.app
 	./build.sh
 
 run: build stop ## Build it and open the new version, closing the old one
@@ -20,14 +20,14 @@ update: ## Download the latest version and install it
 	git pull --ff-only
 	$(MAKE) renew
 
-certificate: ## Sign with your own certificate, so no other program can use the permissions of Notchy
+certificate: ## Sign with your own certificate, so no other program can use the permissions of Notchcoon
 	./certificate.sh
 	$(MAKE) renew
 	$(MAKE) stop
 	tccutil reset All dev.notchy.app
 	open /Applications/$(NAME).app
 
-stop: ## Quit Notchy (its clipboard history is lost)
+stop: ## Quit Notchcoon (its clipboard history is lost)
 	@pkill -x $(NAME) || true
 	@while pgrep -x $(NAME) > /dev/null; do sleep 0.1; done
 

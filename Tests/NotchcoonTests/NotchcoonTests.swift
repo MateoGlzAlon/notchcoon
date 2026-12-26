@@ -2,7 +2,7 @@ import AppKit
 import CoreLocation
 import Synchronization
 import Testing
-@testable import Notchy
+@testable import Notchcoon
 
 struct NotchLayoutTests {
     let screen = CGRect(x: 0, y: 0, width: 1710, height: 1107)
@@ -116,7 +116,7 @@ struct ClipboardHistoryTests {
 
 struct PreferencesTests {
     @Test func choicesAreRemembered() throws {
-        let suite = "notchy-tests-\(UUID().uuidString)"
+        let suite = "notchcoon-tests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let first = Preferences(defaults: defaults)
@@ -154,7 +154,7 @@ struct PreferencesTests {
     }
 
     @Test func discardGoesBackToWhatWasSaved() throws {
-        let suite = "notchy-tests-\(UUID().uuidString)"
+        let suite = "notchcoon-tests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let preferences = Preferences(defaults: defaults)
@@ -180,7 +180,7 @@ struct PreferencesTests {
 
 struct StyleTests {
     @Test func unreadableSavedStyleFallsBackToTheDefault() throws {
-        let suite = "notchy-tests-\(UUID().uuidString)"
+        let suite = "notchcoon-tests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set(Data("nonsense".utf8), forKey: "style")
@@ -273,7 +273,7 @@ struct ClockTests {
 
 struct LoginItemTests {
     @Test func isTurnedOnOnlyOnce() throws {
-        let suite = "notchy-tests-\(UUID().uuidString)"
+        let suite = "notchcoon-tests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         var attempts = 0

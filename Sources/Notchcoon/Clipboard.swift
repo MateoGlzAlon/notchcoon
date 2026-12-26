@@ -99,7 +99,7 @@ final class Clipboard {
 
     private(set) var history = ClipboardHistory()
     private(set) var access = Access.notActivated
-    /// The last item was only copied, because macOS does not let Notchy press keys yet.
+    /// The last item was only copied, because macOS does not let Notchcoon press keys yet.
     private(set) var needsPastePermission = false
     private let pasteboard = NSPasteboard.general
     private var lastChange = NSPasteboard.general.changeCount
@@ -122,7 +122,7 @@ final class Clipboard {
         updateAccess()
     }
 
-    /// Moves the item to the top and pastes it into the app in use, which keeps the keyboard focus when Notchy is clicked.
+    /// Moves the item to the top and pastes it into the app in use, which keeps the keyboard focus when Notchcoon is clicked.
     func paste(_ item: ClipboardItem) {
         guard item.write(to: pasteboard) else { return }
         lastChange = pasteboard.changeCount

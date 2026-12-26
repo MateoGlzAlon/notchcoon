@@ -20,7 +20,7 @@ final class LoginItem {
     static func turnOnAtFirstLaunch(defaults: UserDefaults = .standard, register: @MainActor () -> Bool = registerApp) {
         let key = "loginItemWasSetUp"
         guard !defaults.bool(forKey: key) else { return }
-        // If macOS refuses, it is tried again the next time Notchy opens.
+        // If macOS refuses, it is tried again the next time Notchcoon opens.
         if register() { defaults.set(true, forKey: key) }
     }
 
@@ -83,7 +83,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     }
 
     private func makeWindow() -> NSWindow {
-        // Takes the keyboard focus without activating Notchy, which macOS may refuse for an app without a Dock icon.
+        // Takes the keyboard focus without activating Notchcoon, which macOS may refuse for an app without a Dock icon.
         let window = NSPanel(contentRect: .zero, styleMask: [.titled, .closable, .nonactivatingPanel],
                              backing: .buffered, defer: false)
         let content = NSHostingController(
@@ -91,7 +91,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
                                    placeSearch: placeSearch))
         content.sizingOptions = []
         window.contentViewController = content
-        window.title = "Notchy Settings"
+        window.title = "Notchcoon Settings"
         // Above the panel, which can overlap it on small screens.
         window.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 2)
         window.hidesOnDeactivate = false

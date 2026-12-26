@@ -104,7 +104,7 @@ struct NotchView: View {
                 }
                 Spacer()
                 IconButton("Settings", symbol: "gearshape", size: 13, action: controller.openSettings)
-                IconButton("Quit Notchy", symbol: "power") { NSApp.terminate(nil) }
+                IconButton("Quit Notchcoon", symbol: "power") { NSApp.terminate(nil) }
             }
             .foregroundStyle(style.blendsIntoNotch ? .white : style.text.color)
             .padding(.horizontal, 14)
@@ -214,7 +214,7 @@ private struct MusicView: View {
         case .stopped: Notice(text: "Nothing is playing on Spotify")
         case .failed: Notice(text: "Spotify is not responding")
         case .denied:
-            Notice(text: "Notchy is not allowed to control Spotify",
+            Notice(text: "Notchcoon is not allowed to control Spotify",
                    action: ("Open Settings", { openPrivacySettings("Privacy_Automation") }))
         case .track(let track):
             HStack(spacing: 14) {
@@ -257,7 +257,7 @@ private struct ClipboardView: View {
         case .notActivated:
             Notice(text: "Keeps the latest text and images you copy", action: ("Turn on clipboard", clipboard.activate))
         case .needsSettings:
-            Notice(text: "Always allow Notchy to paste from other apps",
+            Notice(text: "Always allow Notchcoon to paste from other apps",
                    action: ("Open Settings", { openPrivacySettings("Privacy_Pasteboard") }))
         case .allowed where clipboard.history.items.isEmpty:
             Notice(text: "Copy something and it will show up here")
@@ -267,10 +267,10 @@ private struct ClipboardView: View {
                     Text("Clipboard").font(.ui(13, .semibold))
                     Spacer()
                     if clipboard.needsPastePermission {
-                        Button("Copied. Allow Notchy to paste…") { openPrivacySettings("Privacy_Accessibility") }
+                        Button("Copied. Allow Notchcoon to paste…") { openPrivacySettings("Privacy_Accessibility") }
                             .buttonStyle(PressStyle())
                             .font(.ui(11)).underline()
-                            .help("Turn on Notchy in Privacy & Security > Accessibility")
+                            .help("Turn on Notchcoon in Privacy & Security > Accessibility")
                     }
                 }
                 .padding(.horizontal, 6)

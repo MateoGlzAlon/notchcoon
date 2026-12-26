@@ -1,8 +1,8 @@
-<img src="Assets/logo.svg" width="128" alt="Notchy logo: a raccoon under a notch">
+<img src="Assets/logo.svg" width="128" alt="Notchcoon logo: a raccoon under a notch">
 
-# Notchy
+# Notchcoon
 
-Notchy turns the notch of your MacBook into something useful. Move the pointer over it and a panel opens with your Spotify music, the weather, the date and time, and the last things you copied.
+Notchcoon turns the notch of your MacBook into something useful. Move the pointer over it and a panel opens with your Spotify music, the weather, the date and time, and the last things you copied.
 
 ![Open panel with music, weather, date and time, and clipboard](Assets/open.png)
 
@@ -30,20 +30,20 @@ While music plays, the closed notch shows the song and the artist:
 2. Add it to your Applications folder:
 
    ```bash
-   ditto Notchy.app /Applications/Notchy.app
+   ditto Notchcoon.app /Applications/Notchcoon.app
    ```
 
 3. Open it:
 
    ```bash
-   open /Applications/Notchy.app
+   open /Applications/Notchcoon.app
    ```
 
-Notchy has no Dock icon and no window: it lives in the notch.
+Notchcoon has no Dock icon and no window: it lives in the notch.
 
 The first time you open it, it sets itself to open at login. You can turn that off in **Settings > General**. Open it from Applications that first time, so macOS remembers that copy.
 
-To update it, run `make update`. It closes Notchy, so the clipboard history is lost.
+To update it, run `make update`. It closes Notchcoon, so the clipboard history is lost.
 
 ## How to use it
 
@@ -51,7 +51,7 @@ To update it, run `make update`. It closes Notchy, so the clipboard history is l
 |---|---|
 | Open the panel | Move the pointer over the notch |
 | Close it | Move the pointer away |
-| Open or close it without the mouse | Open Notchy again, for example from Spotlight |
+| Open or close it without the mouse | Open Notchcoon again, for example from Spotlight |
 | Play, pause or change song | Use the buttons next to the cover |
 | Go to Spotify | Click the cover |
 | See the full forecast | Click the weather |
@@ -108,7 +108,7 @@ macOS asks for each one when it is needed. All are in **System Settings > Privac
 
 ## Known limits
 
-- It only appears on the built-in screen, not on external displays. With the lid closed there is no panel: to quit Notchy, open the lid or use Activity Monitor.
+- It only appears on the built-in screen, not on external displays. With the lid closed there is no panel: to quit Notchcoon, open the lid or use Activity Monitor.
 - It only works with Spotify.
 - Pasting on click expects a keyboard layout with V in the QWERTY position.
 
@@ -119,15 +119,15 @@ macOS asks for each one when it is needed. All are in **System Settings > Privac
 | `make run` | Build it and open the new version, closing the old one |
 | `make renew` | Build it, copy it to Applications and open it, closing the old one |
 | `make update` | Download the latest version and install it |
-| `make build` | Build and sign `Notchy.app` |
-| `make certificate` | Create your own signing certificate and install Notchy with it |
-| `make stop` | Quit Notchy |
+| `make build` | Build and sign `Notchcoon.app` |
+| `make certificate` | Create your own signing certificate and install Notchcoon with it |
+| `make stop` | Quit Notchcoon |
 | `make test` | Run the tests |
 | `make clean` | Delete everything that was built |
 
 `make build` builds the app and signs it for this Mac only. Sharing it with other people needs an Apple Developer ID.
 
-By default, another program on your Mac could sign itself as Notchy and use its permissions. To prevent that, run `make certificate` once:
+By default, another program on your Mac could sign itself as Notchcoon and use its permissions. To prevent that, run `make certificate` once:
 
-- macOS asks for your password each time Notchy is built. Click **Allow**, not **Always Allow**: that would let any program sign as Notchy again.
-- Notchy loses its permissions once, and macOS asks for them again.
+- macOS asks for your password each time Notchcoon is built. Click **Allow**, not **Always Allow**: that would let any program sign as Notchcoon again.
+- Notchcoon loses its permissions once, and macOS asks for them again.

@@ -7,10 +7,10 @@ let settings: [SwiftSetting] = [
 ]
 
 let package = Package(
-    name: "Notchy",
+    name: "Notchcoon",
     platforms: [.macOS(.v26)],
     targets: [
-        .executableTarget(name: "Notchy", swiftSettings: settings),
-        .testTarget(name: "NotchyTests", dependencies: ["Notchy"], swiftSettings: settings),
+        .executableTarget(name: "Notchcoon", swiftSettings: settings),
+        .testTarget(name: "NotchcoonTests", dependencies: ["Notchcoon"], swiftSettings: settings),
     ]
 )

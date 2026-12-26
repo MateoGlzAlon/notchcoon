@@ -151,12 +151,13 @@ final class NotchController {
         tasks = [Task {
             await waitForAnimation()
             guard !Task.isCancelled, let panel, let layout else { return }
-            panel.setFrame(closedFrame(layout).integral, display: true)
+            panel.setFrame(closedFrame(layout), display: true)
             openIfHovered()
         }]
     }
 
-    private func closedFrame(_ layout: NotchLayout) -> CGRect { layout.closed(sideWidth: sideWidth) }
+    /// Whole points, like the window: the pointer enters only once, so a point inside one must be inside the other.
+    private func closedFrame(_ layout: NotchLayout) -> CGRect { layout.closed(sideWidth: sideWidth).integral }
 
     /// Also covers the closed strip, which can be wider than the panel, so nothing is cut while it opens or closes.
     /// Whole points: AppKit would round the frame and shift everything by a pixel.

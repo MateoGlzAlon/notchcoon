@@ -29,6 +29,12 @@ nonisolated struct Meeting: Identifiable, Equatable {
     func isNear(at date: Date) -> Bool {
         countdown(at: date) != nil && start.timeIntervalSince(date) <= 60 * 60
     }
+
+    /// The one that starts or started closest to now, so a block of all morning does not hide the others.
+    static func next(_ meetings: [Meeting], at date: Date) -> Meeting? {
+        meetings.filter { $0.isNear(at: date) }
+            .min { abs($0.start.timeIntervalSince(date)) < abs($1.start.timeIntervalSince(date)) } ?? meetings.first
+    }
 }
 
 /// What the calendar says about an event, before choosing which ones are shown.
@@ -100,6 +106,8 @@ final class Meetings {
 
     private(set) var access = Access.notAsked
     private(set) var upcoming: [Meeting] = []
+    /// For the clock.
+    var next: Meeting? { Meeting.next(upcoming, at: .now) }
     /// Kept alive, because without a store there are no notifications of changes.
     private var calendar: CalendarReader?
     private var task: Task<Void, Never>?

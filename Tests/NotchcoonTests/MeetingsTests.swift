@@ -25,6 +25,18 @@ struct MeetingTests {
         #expect(!meeting(from: -7200, to: 0).isNear(at: now))
     }
 
+    @Test func aLongBlockDoesNotHideTheNextMeeting() {
+        let block = meeting("Focus", from: -7200, to: 7200)
+        let soon = meeting("Soon", from: 300, to: 900)
+        let started = meeting("Started", from: -60, to: 900)
+        let later = meeting("Later", from: 7000, to: 9000)
+        #expect(Meeting.next([block, soon], at: now) == soon)
+        #expect(Meeting.next([block, started, soon], at: now) == started)
+        #expect(Meeting.next([block, later], at: now) == block)
+        #expect(Meeting.next([later], at: now) == later)
+        #expect(Meeting.next([], at: now) == nil)
+    }
+
     @Test func onlyMeetingsStillToAttendSortedByStart() {
         let events = [
             CalendarEvent(meeting: meeting("Later", from: 600, to: 900)),

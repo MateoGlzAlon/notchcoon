@@ -2,7 +2,7 @@ import AppKit
 import ImageIO
 import SwiftUI
 
-nonisolated struct RGB: Codable, Equatable, Hashable {
+nonisolated struct RGB: Codable, Equatable {
     var red: Double
     var green: Double
     var blue: Double
@@ -73,8 +73,8 @@ nonisolated struct RGB: Codable, Equatable, Hashable {
 
 /// Everything about how the open panel looks. The closed notch stays black, to match the camera housing.
 nonisolated struct Style: Codable, Equatable {
-    enum Material: String, Codable, CaseIterable { case glass, clearGlass, solid }
-    enum Typeface: String, Codable, CaseIterable {
+    enum Material: String, Codable { case glass, clearGlass, solid }
+    enum Typeface: String, Codable {
         case standard, rounded, serif, monospaced
 
         var design: Font.Design {

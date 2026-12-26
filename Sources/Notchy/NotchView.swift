@@ -410,6 +410,6 @@ private struct WeatherView: View {
     }
 
     private func degrees(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0)).locale(Locale(identifier: "en"))) + "°"
+        "\(Int(value.rounded()))°"
     }
 }

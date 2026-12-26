@@ -111,13 +111,13 @@ struct NotchView: View {
 
             HStack(spacing: sized(24)) {
                 let preferences = Preferences.shared
-                if preferences.showsMusic {
-                    MusicView(spotify: controller.spotify).frame(maxWidth: .infinity)
-                }
                 if preferences.showsWeather {
                     WeatherView(weather: controller.weather)
                         .frame(maxWidth: preferences.showsMusic ? sized(112) : .infinity)
                         .onAppear(perform: controller.weather.refreshIfStale)
+                }
+                if preferences.showsMusic {
+                    MusicView(spotify: controller.spotify).frame(maxWidth: .infinity)
                 }
                 if preferences.showsClock {
                     ClockView().frame(maxWidth: preferences.showsMusic ? sized(100) : .infinity)

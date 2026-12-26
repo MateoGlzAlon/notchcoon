@@ -21,18 +21,23 @@ nonisolated struct RGB: Codable, Equatable, Hashable {
     }
 
     init?(averageOf imageData: Data) {
-        var pixel = [UInt8](repeating: 0, count: 4)
         guard let source = CGImageSourceCreateWithData(imageData as CFData, nil),
               // Thumbnail first: scaling a big image straight to one pixel skips most of it.
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                   kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 16,
               ] as CFDictionary),
-              let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+              let context = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
                                       space: CGColorSpace(name: CGColorSpace.sRGB)!,
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         context.interpolationQuality = .high
         context.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
-        self.init(UInt32(pixel[0]) << 16 | UInt32(pixel[1]) << 8 | UInt32(pixel[2]))
+        // The context owns the pixel, so it has to outlive the read.
+        let hex: UInt32? = withExtendedLifetime(context) {
+            guard let pixel = context.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+            return UInt32(pixel[0]) << 16 | UInt32(pixel[1]) << 8 | UInt32(pixel[2])
+        }
+        guard let hex else { return nil }
+        self.init(hex)
     }
 
     var nsColor: NSColor { NSColor(srgbRed: red, green: green, blue: blue, alpha: 1) }

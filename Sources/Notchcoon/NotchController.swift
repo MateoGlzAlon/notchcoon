@@ -26,35 +26,42 @@ private final class NotchHostingView: NSHostingView<NotchView> {
 }
 
 /// The card that hangs below the open panel, one at a time.
-enum Drawer { case clipboard }
+enum Drawer { case clipboard, tools }
 
 @Observable
 final class NotchController {
     let spotify = Spotify()
     let clipboard = Clipboard()
     let weather = Weather()
+    let countdown = Countdown()
+    let keepAwake = KeepAwake()
     private(set) var isOpen = false
     private(set) var drawer: Drawer?
     /// Nil too when its feature is turned off in the settings.
     var visibleDrawer: Drawer? {
         switch drawer {
         case .clipboard: Preferences.shared.savesClipboard ? drawer : nil
+        case .tools: Preferences.shared.showsTools ? drawer : nil
         case nil: nil
         }
     }
-    /// Width of the now-playing strip on each side of the closed notch, 0 when nothing plays.
+    /// Width of the strip on each side of the closed notch, 0 when nothing plays and no timer runs.
     private(set) var sideWidth: CGFloat = 0
 
     @ObservationIgnored private let settings = SettingsWindow()
     @ObservationIgnored private var panel: NSPanel?
     @ObservationIgnored private var layout: NotchLayout?
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
+    @ObservationIgnored private lazy var hotKey = HotKey { [weak self] in self?.togglePanel() }
     @ObservationIgnored private var animationEnd = ContinuousClock.now
 
     func start() {
         clipboard.start()
         Task { await followSpotify() }
         weather.start()
+        countdown.onChange = { [weak self] in self?.countdownChanged() }
+        hotKey.use(Preferences.shared.shortcut)
+        Preferences.shared.onShortcutChange = { [weak self] in self?.hotKey.use(Preferences.shared.shortcut) }
         updateScreen()
         Preferences.shared.onSizeChange = { [weak self] in self?.updateScreen() }
         NotificationCenter.default.addObserver(
@@ -180,15 +187,27 @@ final class NotchController {
         while true {
             await waitForAnimation()
             if Preferences.shared.showsMusic { await spotify.refresh() }
-            updateNowPlaying()
+            updateStrip()
             try? await Task.sleep(for: .seconds(spotify.hasTimedOut ? 10 : isOpen ? 1 : 2))
         }
     }
 
-    private func updateNowPlaying() {
+    /// The song in the closed notch, unless it is turned off.
+    var stripTrack: Spotify.Track? {
         let preferences = Preferences.shared
-        let isShown = preferences.showsMusic && preferences.showsNowPlaying && spotify.playingTrack != nil
-        let new = isShown ? NotchLayout.nowPlayingWidth : 0
+        return preferences.showsMusic && preferences.showsNowPlaying ? spotify.playingTrack : nil
+    }
+
+    private func countdownChanged() {
+        updateStrip()
+        guard countdown.state == .finished else { return }
+        NSSound(named: "Glass")?.play()
+        open()
+        if drawer != .tools { toggle(.tools) }
+    }
+
+    private func updateStrip() {
+        let new = stripTrack != nil ? NotchLayout.nowPlayingWidth : countdown.running != nil ? NotchLayout.timerWidth : 0
         guard new != sideWidth else { return }
         if let panel, let layout {
             panel.setFrame(panel.frame.union(layout.closed(sideWidth: new)).integral, display: true)
@@ -204,6 +223,9 @@ final class NotchController {
         guard let layout, let screen = panel?.screen else { return }
         settings.show(beside: layout.notch, on: screen.visibleFrame)
     }
+
+    /// Without the mouse.
+    func togglePanel() { isOpen ? close(staysClosed: true) : open() }
 
     func toggle(_ new: Drawer) {
         animate { drawer = drawer == new ? nil : new }

@@ -147,6 +147,9 @@ private struct GeneralSettings: View {
         Form {
             Section("General") {
                 Toggle("Open at login", isOn: $loginItem.isWanted)
+                Picker("Open the panel with", selection: $preferences.shortcut) {
+                    ForEach(Shortcut.allCases, id: \.self) { Text($0.name).tag($0) }
+                }
                 if loginItem.status == .requiresApproval {
                     LabeledContent("Needs your approval in System Settings") {
                         Button("Open Settings", action: SMAppService.openSystemSettingsLoginItems)
@@ -162,6 +165,9 @@ private struct GeneralSettings: View {
                     .disabled(!preferences.showsMusic)
                 Toggle("Weather", isOn: $preferences.showsWeather)
                 Toggle("Date and time", isOn: $preferences.showsClock)
+                Toggle("Next meetings", isOn: $preferences.showsMeetings)
+                Toggle("Timer and keep awake", isOn: $preferences.showsTools)
+                Toggle("File shelf", isOn: $preferences.showsShelf)
             }
             Section("Weather") {
                 LabeledContent("Location") {

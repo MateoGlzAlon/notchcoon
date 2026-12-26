@@ -19,6 +19,7 @@ struct NotchView: View {
                 Group {
                     switch drawer {
                     case .clipboard: ClipboardView(clipboard: controller.clipboard)
+                    case .tools: ToolsView(countdown: controller.countdown, keepAwake: controller.keepAwake)
                     }
                 }
                 .padding(14)
@@ -43,18 +44,28 @@ struct NotchView: View {
                 content
                     .frame(width: size.width, height: size.height)
                     .transition(.fade(in: 0.25, after: 0.08, out: 0.12))
-            } else if controller.sideWidth > 0, let track = controller.spotify.playingTrack {
+            } else if controller.sideWidth > 0 {
+                let track = controller.stripTrack
                 // The camera housing hides the middle; the extra 16 pt keep the text off its edges.
                 HStack(spacing: layout.notch.width + 16) {
                     HStack(spacing: 7) {
-                        Artwork(image: controller.spotify.cover, side: 22, radius: 6)
-                        Text(track.title).font(.system(size: 11, weight: .semibold))
+                        if let track {
+                            Artwork(image: controller.spotify.cover, side: 22, radius: 6)
+                            Text(track.title).font(.system(size: 11, weight: .semibold))
+                        } else if controller.countdown.running != nil {
+                            Image(systemName: "timer").font(.system(size: 13))
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 7) {
-                        Text(track.artist).font(.system(size: 11)).foregroundStyle(.secondary)
+                        if let running = controller.countdown.running {
+                            Text(timerInterval: running, countsDown: true).font(.system(size: 12, weight: .semibold)).monospacedDigit()
+                                .multilineTextAlignment(.trailing)
+                        } else if let track {
+                            Text(track.artist).font(.system(size: 11)).foregroundStyle(.secondary)
+                        }
                         // The closed notch is always black, where a dark accent would not be seen.
-                        Equalizer(color: style.accent.contrast(with: RGB(0)) < 3 ? .white : style.accent.nsColor).fixedSize()
+                        if track != nil { Equalizer(color: style.accent.contrast(with: RGB(0)) < 3 ? .white : style.accent.nsColor).fixedSize() }
                     }
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 }
@@ -64,8 +75,8 @@ struct NotchView: View {
                 .foregroundStyle(.white)
                 .environment(\.colorScheme, .dark)
                 .transition(.fade(in: 0.2, after: 0.15, out: 0.08))
-                .accessibilityElement()
-                .accessibilityLabel("Now playing: \(track.title), \(track.artist)")
+                .accessibilityElement(children: track == nil ? .combine : .ignore)
+                .accessibilityLabel(track.map { "Now playing: \($0.title), \($0.artist)" } ?? "Timer")
             }
         }
         .frame(width: size.width, height: size.height, alignment: .top)
@@ -92,7 +103,15 @@ struct NotchView: View {
                     IconButton("Clipboard", symbol: controller.drawer == .clipboard ? "clipboard.fill" : "clipboard",
                                size: 13) { controller.toggle(.clipboard) }
                 }
+                if Preferences.shared.showsTools {
+                    IconButton("Timer and keep awake", symbol: "timer", size: 13) { controller.toggle(.tools) }
+                }
                 Spacer()
+                if Preferences.shared.showsTools {
+                    let isAwake = controller.keepAwake.mode != .off
+                    IconButton(isAwake ? "Let the Mac sleep" : "Keep awake", symbol: isAwake ? "cup.and.saucer.fill" : "cup.and.saucer",
+                               size: 13) { controller.keepAwake.set(isAwake ? .off : .always) }
+                }
                 IconButton("Settings", symbol: "gearshape", size: 13, action: controller.openSettings)
                 IconButton("Quit Notchcoon", symbol: "power") { NSApp.terminate(nil) }
             }

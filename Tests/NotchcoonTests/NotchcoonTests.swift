@@ -132,6 +132,13 @@ struct PreferencesTests {
         first.showsNowPlaying = false
         first.showsMusic = false
         first.savesClipboard = false
+        first.showsTools = false
+        first.showsShelf = false
+        first.showsMeetings = false
+        var shortcutChanges = 0
+        first.onShortcutChange = { shortcutChanges += 1 }
+        first.shortcut = .off
+        #expect(shortcutChanges == 1)
         #expect(first.weatherSite == .yr)
         first.weatherSite = .windy
         var placeChanges = 0
@@ -173,8 +180,8 @@ struct PreferencesTests {
             screen: CGRect(x: 0, y: 0, width: 1710, height: 1107), topInset: 33.5,
             left: CGRect(x: 0, y: 1073.5, width: 762.5, height: 33.5),
             right: CGRect(x: 947.5, y: 1073.5, width: 762.5, height: 33.5), scale: size.scale))
-        // Room for two 28 pt buttons and their margins on each side of the notch.
-        #expect((layout.expanded.width - layout.notch.width) / 2 > 80)
+        // Room for three 28 pt buttons and their margins on each side of the notch.
+        #expect((layout.expanded.width - layout.notch.width) / 2 > 102)
     }
 }
 

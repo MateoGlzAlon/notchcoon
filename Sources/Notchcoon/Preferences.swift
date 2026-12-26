@@ -29,6 +29,10 @@ final class Preferences {
         var showsClock = true
         var savesClipboard = true
         var historyLimit = 20
+        var showsTools = true
+        var showsShelf = true
+        var showsMeetings = true
+        var shortcut = Shortcut.controlOptionN
 
         /// All three columns need a wider panel.
         var isWide: Bool { showsMusic && showsWeather && showsClock }
@@ -43,11 +47,13 @@ final class Preferences {
         didSet {
             if preview.size != oldValue.size || preview.isWide != oldValue.isWide { onSizeChange() }
             if preview.weatherPlace != oldValue.weatherPlace { onPlaceChange() }
+            if preview.shortcut != oldValue.shortcut { onShortcutChange() }
         }
     }
 
     @ObservationIgnored var onSizeChange: () -> Void = {}
     @ObservationIgnored var onPlaceChange: () -> Void = {}
+    @ObservationIgnored var onShortcutChange: () -> Void = {}
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -65,6 +71,10 @@ final class Preferences {
         read("showsWeather", \.showsWeather)
         read("showsClock", \.showsClock)
         read("savesClipboard", \.savesClipboard)
+        read("showsTools", \.showsTools)
+        read("showsShelf", \.showsShelf)
+        read("showsMeetings", \.showsMeetings)
+        if let shortcut = defaults.string(forKey: "shortcut").flatMap(Shortcut.init) { values.shortcut = shortcut }
         if let limit = defaults.object(forKey: "historyLimit") as? Int { values.historyLimit = max(1, limit) }
         saved = values
         preview = values
@@ -90,6 +100,10 @@ final class Preferences {
         defaults.set(preview.weatherPlace.flatMap { try? JSONEncoder().encode($0) }, forKey: "weatherPlace")
         defaults.set(preview.savesClipboard, forKey: "savesClipboard")
         defaults.set(preview.historyLimit, forKey: "historyLimit")
+        defaults.set(preview.showsTools, forKey: "showsTools")
+        defaults.set(preview.showsShelf, forKey: "showsShelf")
+        defaults.set(preview.showsMeetings, forKey: "showsMeetings")
+        defaults.set(preview.shortcut.rawValue, forKey: "shortcut")
         saved = preview
     }
 

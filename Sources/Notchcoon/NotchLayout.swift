@@ -28,6 +28,8 @@ nonisolated struct NotchLayout: Equatable {
     /// Width of each strip while music plays. Always the same, so the notch never resizes between songs:
     /// text that does not fit ends in an ellipsis, and the open panel has more room for it.
     static let nowPlayingWidth: CGFloat = 160
+    /// Width of each strip with only a timer.
+    static let timerWidth: CGFloat = 70
 
     /// The pointer rests exactly on the top edge of the screen, which `CGRect.contains` excludes.
     static func contains(_ point: CGPoint, in rect: CGRect) -> Bool {

@@ -31,7 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Opening the app again (Spotlight, Finder) toggles the panel without the mouse.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        controller.isOpen ? controller.close(staysClosed: true) : controller.open()
+        controller.togglePanel()
         // macOS activated Notchcoon: hiding it gives the focus back to the app in use, where ⌘V has to land.
         sender.hide(nil)
         return false

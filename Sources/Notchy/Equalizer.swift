@@ -11,7 +11,7 @@ private final class EqualizerView: NSView {
     private static let size = CGSize(width: 18, height: 16)
     // Different speeds, so the bars never move in step.
     private static let durations = [0.42, 0.31, 0.5, 0.36]
-    private static let restingScales = [0.5, 0.9, 0.65, 0.4]
+    private static let restingHeights: [CGFloat] = [8, 14, 11, 6]
     private let bars = durations.map { _ in CALayer() }
 
     override var intrinsicContentSize: NSSize { Self.size }
@@ -22,9 +22,8 @@ private final class EqualizerView: NSView {
         for (index, bar) in bars.enumerated() {
             bar.backgroundColor = .white
             bar.cornerRadius = 1.5
-            bar.bounds = CGRect(x: 0, y: 0, width: 3, height: Self.size.height)
+            bar.bounds = CGRect(x: 0, y: 0, width: 3, height: Self.restingHeights[index])
             bar.position = CGPoint(x: 1.5 + CGFloat(index) * 5, y: Self.size.height / 2)
-            bar.transform = CATransform3DMakeScale(1, Self.restingScales[index], 1)
             layer?.addSublayer(bar)
         }
     }
@@ -35,11 +34,13 @@ private final class EqualizerView: NSView {
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         guard window != nil, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
-        for (bar, duration) in zip(bars, Self.durations) {
-            let bounce = CABasicAnimation(keyPath: "transform.scale.y")
-            bounce.fromValue = 0.25
-            bounce.toValue = 1
-            bounce.duration = duration
+        for (index, bar) in bars.enumerated() {
+            let bounce = CABasicAnimation(keyPath: "bounds.size.height")
+            bounce.fromValue = 4
+            bounce.toValue = Self.size.height
+            bounce.duration = Self.durations[index]
+            // Already under way and out of step from the first frame.
+            bounce.beginTime = CACurrentMediaTime() - Double(index + 1) * 0.23
             bounce.autoreverses = true
             bounce.repeatCount = .infinity
             bounce.isRemovedOnCompletion = false

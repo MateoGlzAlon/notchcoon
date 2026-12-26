@@ -12,12 +12,21 @@ struct NotchLayoutTests {
             right: CGRect(x: 947.5, y: 1073.5, width: 762.5, height: 33.5)))
         #expect(layout.notch == CGRect(x: 762.5, y: 1073.5, width: 185, height: 33.5))
         #expect(layout.expanded.midX == layout.notch.midX)
-        #expect(layout.nowPlaying == CGRect(x: 632.5, y: 1073.5, width: 445, height: 33.5))
+        #expect(layout.closed(sideWidth: 0) == layout.notch)
+        #expect(layout.closed(sideWidth: 100) == CGRect(x: 662.5, y: 1073.5, width: 385, height: 33.5))
         #expect(layout.expanded.maxY == screen.maxY)
         #expect(layout.expandedWithClipboard.maxY == screen.maxY)
         #expect(layout.expandedWithClipboard.contains(layout.expanded))
         #expect(NotchLayout.contains(CGPoint(x: 855, y: 1107), in: layout.notch))
         #expect(!NotchLayout.contains(CGPoint(x: 700, y: 1107), in: layout.notch))
+    }
+
+    @Test func stripFitsTheTextUpToALimit() {
+        let short = NotchLayout.sideWidth(title: "Hi", artist: "Me")
+        let long = NotchLayout.sideWidth(title: "BAILE INoLVIDABLE", artist: "Bad Bunny")
+        #expect(short < long && long < 190)
+        #expect(NotchLayout.sideWidth(title: "Hi", artist: "A much longer artist name") > short)
+        #expect(NotchLayout.sideWidth(title: String(repeating: "Long ", count: 40), artist: "Me") == 190)
     }
 
     @Test func screenWithoutNotch() {

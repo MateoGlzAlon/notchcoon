@@ -33,7 +33,7 @@ struct NotchView: View {
 
     private var mainCard: some View {
         let isOpen = controller.isOpen
-        let closedSize = controller.isNowPlaying ? layout.nowPlaying.size : layout.notch.size
+        let closedSize = layout.closed(sideWidth: controller.sideWidth).size
         let size = isOpen ? layout.expanded.size : closedSize
         let radius: CGFloat = isOpen ? 32 : 10
         let shape = UnevenRoundedRectangle(bottomLeadingRadius: radius, bottomTrailingRadius: radius, style: .continuous)
@@ -42,19 +42,19 @@ struct NotchView: View {
                 content
                     .frame(width: size.width, height: size.height)
                     .transition(.opacity)
-            } else if controller.isNowPlaying, let track = controller.spotify.playingTrack {
+            } else if controller.sideWidth > 0, let track = controller.spotify.playingTrack {
                 // The camera housing hides the middle; the extra 16 pt keep the text off its edges.
                 HStack(spacing: layout.notch.width + 16) {
                     HStack(spacing: 7) {
                         Artwork(url: track.artwork, side: 22, radius: 6)
-                        Text(track.title).font(.system(size: 11, weight: .semibold))
-                        Spacer(minLength: 0)
+                        Text(track.title).font(Font(NotchLayout.titleFont))
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 7) {
-                        Spacer(minLength: 0)
-                        Text(track.artist).font(.system(size: 11)).foregroundStyle(.secondary)
+                        Text(track.artist).font(Font(NotchLayout.artistFont)).foregroundStyle(.secondary)
                         Equalizer().fixedSize()
                     }
+                    .frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 .lineLimit(1)
                 .padding(.horizontal, 9)

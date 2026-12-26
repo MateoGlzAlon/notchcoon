@@ -32,7 +32,8 @@ final class NotchController {
     let weather = Weather()
     private(set) var isOpen = false
     private(set) var isClipboardOpen = false
-    private(set) var isNowPlaying = false
+    /// Width of the now-playing strip on each side of the closed notch, 0 when nothing plays.
+    private(set) var sideWidth: CGFloat = 0
 
     @ObservationIgnored private let settings = SettingsWindow()
     @ObservationIgnored private var panel: NSPanel?
@@ -145,7 +146,7 @@ final class NotchController {
         }]
     }
 
-    private func closedFrame(_ layout: NotchLayout) -> CGRect { isNowPlaying ? layout.nowPlaying : layout.notch }
+    private func closedFrame(_ layout: NotchLayout) -> CGRect { layout.closed(sideWidth: sideWidth) }
 
     /// shortcut: asks Spotify every 2 s while closed, listen to its playback notifications if that ever costs battery
     private func followSpotify() async {
@@ -158,14 +159,15 @@ final class NotchController {
 
     private func updateNowPlaying() {
         let preferences = Preferences.shared
-        let new = preferences.showsMusic && preferences.showsNowPlaying && spotify.playingTrack != nil
-        guard new != isNowPlaying else { return }
+        let track = preferences.showsMusic && preferences.showsNowPlaying ? spotify.playingTrack : nil
+        let new = track.map { NotchLayout.sideWidth(title: $0.title, artist: $0.artist) } ?? 0
+        guard new != sideWidth else { return }
         if !isOpen, let panel, let layout {
             cancelTasks()
-            if new { panel.setFrame(panel.frame.union(layout.nowPlaying), display: true) }
+            panel.setFrame(panel.frame.union(layout.closed(sideWidth: new)), display: true)
             shrinkAfterAnimation()
         }
-        withAnimation(animation) { isNowPlaying = new }
+        withAnimation(animation) { sideWidth = new }
     }
 
     func openSettings() {

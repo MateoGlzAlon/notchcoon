@@ -13,6 +13,9 @@ final class Spotify {
     enum Command: String { case playpause, next = "next track", previous = "previous track" }
 
     private(set) var state = State.closed
+    var playingTrack: Track? {
+        if case .track(let track) = state, track.isPlaying { track } else { nil }
+    }
     private var isRefreshing = false
     private nonisolated static let bundleID = "com.spotify.client"
 

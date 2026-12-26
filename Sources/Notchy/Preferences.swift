@@ -37,6 +37,7 @@ final class Preferences {
     }
     var glass: Glass { didSet { defaults.set(glass.rawValue, forKey: "glass") } }
     var showsMusic: Bool { didSet { defaults.set(showsMusic, forKey: "showsMusic") } }
+    var showsNowPlaying: Bool { didSet { defaults.set(showsNowPlaying, forKey: "showsNowPlaying") } }
     var showsWeather: Bool { didSet { defaults.set(showsWeather, forKey: "showsWeather") } }
     var savesClipboard: Bool { didSet { defaults.set(savesClipboard, forKey: "savesClipboard") } }
     var historyLimit: Int { didSet { defaults.set(historyLimit, forKey: "historyLimit") } }
@@ -47,11 +48,12 @@ final class Preferences {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         defaults.register(defaults: [
-            "showsMusic": true, "showsWeather": true, "savesClipboard": true, "historyLimit": 20,
+            "showsMusic": true, "showsNowPlaying": true, "showsWeather": true, "savesClipboard": true, "historyLimit": 20,
         ])
         size = defaults.string(forKey: "size").flatMap(Size.init) ?? .medium
         glass = defaults.string(forKey: "glass").flatMap(Glass.init) ?? .medium
         showsMusic = defaults.bool(forKey: "showsMusic")
+        showsNowPlaying = defaults.bool(forKey: "showsNowPlaying")
         showsWeather = defaults.bool(forKey: "showsWeather")
         savesClipboard = defaults.bool(forKey: "savesClipboard")
         historyLimit = max(1, defaults.integer(forKey: "historyLimit"))

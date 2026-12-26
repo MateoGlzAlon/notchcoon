@@ -32,6 +32,7 @@ final class NotchController {
     let weather = Weather()
     private(set) var isOpen = false
     private(set) var isClipboardOpen = false
+    private(set) var isNowPlaying = false
 
     @ObservationIgnored private let settings = SettingsWindow()
     @ObservationIgnored private var panel: NSPanel?
@@ -40,6 +41,7 @@ final class NotchController {
 
     func start() {
         clipboard.start()
+        Task { await followSpotify() }
         weather.start()
         updateScreen()
         Preferences.shared.onSizeChange = { [weak self] in self?.updateScreen() }
@@ -65,7 +67,7 @@ final class NotchController {
     }
 
     private func makePanel(_ layout: NotchLayout) -> NSPanel {
-        let panel = NotchPanel(contentRect: layout.notch, styleMask: [.borderless, .nonactivatingPanel],
+        let panel = NotchPanel(contentRect: closedFrame(layout), styleMask: [.borderless, .nonactivatingPanel],
                                backing: .buffered, defer: false)
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
@@ -79,12 +81,12 @@ final class NotchController {
         view.safeAreaRegions = []
         view.onEnter = { [weak self] in self?.openIfHovered() }
         panel.contentView = view
-        panel.setFrame(layout.notch, display: true)
+        panel.setFrame(closedFrame(layout), display: true)
         return panel
     }
 
     private func openIfHovered() {
-        guard let layout, NotchLayout.contains(NSEvent.mouseLocation, in: layout.notch) else { return }
+        guard let layout, NotchLayout.contains(NSEvent.mouseLocation, in: closedFrame(layout)) else { return }
         open(hovered: true)
     }
 
@@ -94,15 +96,8 @@ final class NotchController {
         panel.setFrame(layout.expandedWithClipboard, display: true)
         withAnimation(animation) { isOpen = true }
         weather.refreshIfStale()
-        tasks = [
-            Task {
-                while !Task.isCancelled {
-                    if Preferences.shared.showsMusic { await spotify.refresh() }
-                    try? await Task.sleep(for: .seconds(1))
-                }
-            },
-            Task { await closeWhenPointerLeaves(layout, hasEntered: hovered) },
-        ]
+        if Preferences.shared.showsMusic { Task { await spotify.refresh() } }
+        tasks = [Task { await closeWhenPointerLeaves(layout, hasEntered: hovered) }]
     }
 
     private func closeWhenPointerLeaves(_ layout: NotchLayout, hasEntered: Bool) async {
@@ -123,18 +118,46 @@ final class NotchController {
     }
 
     func close() {
-        guard isOpen, let panel, let layout else { return }
+        guard isOpen else { return }
         cancelTasks()
         withAnimation(animation) {
             isOpen = false
             isClipboardOpen = false
         }
+        shrinkAfterAnimation()
+    }
+
+    /// The window only covers what is visible, so it never blocks clicks on the rest of the menu bar.
+    private func shrinkAfterAnimation() {
         tasks = [Task {
             do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
-            // Shrink the window so it never blocks clicks on the menu bar.
-            panel.setFrame(layout.notch, display: true)
+            guard let panel, let layout else { return }
+            panel.setFrame(closedFrame(layout), display: true)
             openIfHovered()
         }]
+    }
+
+    private func closedFrame(_ layout: NotchLayout) -> CGRect { isNowPlaying ? layout.nowPlaying : layout.notch }
+
+    /// shortcut: asks Spotify every 2 s while closed, listen to its playback notifications if that ever costs battery
+    private func followSpotify() async {
+        while true {
+            if Preferences.shared.showsMusic { await spotify.refresh() }
+            updateNowPlaying()
+            try? await Task.sleep(for: .seconds(isOpen ? 1 : 2))
+        }
+    }
+
+    private func updateNowPlaying() {
+        let preferences = Preferences.shared
+        let new = preferences.showsMusic && preferences.showsNowPlaying && spotify.playingTrack != nil
+        guard new != isNowPlaying else { return }
+        if !isOpen, let panel, let layout {
+            cancelTasks()
+            if new { panel.setFrame(panel.frame.union(layout.nowPlaying), display: true) }
+            shrinkAfterAnimation()
+        }
+        withAnimation(animation) { isNowPlaying = new }
     }
 
     func openSettings() {

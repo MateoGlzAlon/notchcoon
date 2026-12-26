@@ -3,6 +3,8 @@ import CoreGraphics
 /// Frames in AppKit screen coordinates (origin at the bottom left).
 nonisolated struct NotchLayout: Equatable {
     let notch: CGRect
+    /// The notch plus a strip on each side: the camera hides everything drawn in the middle.
+    let nowPlaying: CGRect
     let expanded: CGRect
     /// `expanded` plus the clipboard card that hangs below it.
     let expandedWithClipboard: CGRect
@@ -12,6 +14,7 @@ nonisolated struct NotchLayout: Equatable {
     init?(screen: CGRect, topInset: CGFloat, left: CGRect?, right: CGRect?, scale: CGFloat = 1) {
         guard topInset > 0, let left, let right, right.minX > left.maxX else { return nil }
         notch = CGRect(x: left.maxX, y: screen.maxY - topInset, width: right.minX - left.maxX, height: topInset)
+        nowPlaying = notch.insetBy(dx: -38, dy: 0)
         let size = CGSize(width: 460 * scale, height: topInset + 136 * scale)
         expanded = CGRect(x: notch.midX - size.width / 2, y: screen.maxY - size.height, width: size.width, height: size.height)
         clipboardHeight = 210 * scale

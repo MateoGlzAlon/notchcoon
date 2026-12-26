@@ -77,6 +77,8 @@ struct SettingsView: View {
             }
             Section("Show") {
                 Toggle("Spotify music", isOn: $preferences.showsMusic)
+                Toggle("Now playing in the closed notch", isOn: $preferences.showsNowPlaying)
+                    .disabled(!preferences.showsMusic)
                 Toggle("Weather", isOn: $preferences.showsWeather)
             }
             Section("Clipboard") {

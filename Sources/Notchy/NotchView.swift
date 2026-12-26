@@ -33,7 +33,8 @@ struct NotchView: View {
 
     private var mainCard: some View {
         let isOpen = controller.isOpen
-        let size = isOpen ? layout.expanded.size : layout.notch.size
+        let closedSize = controller.isNowPlaying ? layout.nowPlaying.size : layout.notch.size
+        let size = isOpen ? layout.expanded.size : closedSize
         let radius: CGFloat = isOpen ? 32 : 10
         let shape = UnevenRoundedRectangle(bottomLeadingRadius: radius, bottomTrailingRadius: radius, style: .continuous)
         return ZStack(alignment: .top) {
@@ -41,6 +42,17 @@ struct NotchView: View {
                 content
                     .frame(width: size.width, height: size.height)
                     .transition(.opacity)
+            } else if controller.isNowPlaying, let track = controller.spotify.playingTrack {
+                HStack {
+                    Artwork(url: track.artwork, side: 22, radius: 6)
+                    Spacer()
+                    Equalizer().fixedSize()
+                }
+                .padding(.horizontal, 9)
+                .frame(width: size.width, height: size.height)
+                .transition(.opacity)
+                .accessibilityElement()
+                .accessibilityLabel("Now playing: \(track.title), \(track.artist)")
             }
         }
         .frame(width: size.width, height: size.height, alignment: .top)
@@ -140,6 +152,22 @@ private func openPrivacySettings(_ pane: String) {
     NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!)
 }
 
+private struct Artwork: View {
+    let url: URL?
+    let side: CGFloat
+    let radius: CGFloat
+
+    var body: some View {
+        AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: {
+            Image(systemName: "music.note").font(.system(size: side / 4)).frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(.white.opacity(0.1))
+        }
+        .frame(width: side, height: side)
+        .clipShape(.rect(cornerRadius: radius, style: .continuous))
+        .accessibilityHidden(true)
+    }
+}
+
 private struct MusicView: View {
     let spotify: Spotify
 
@@ -153,14 +181,8 @@ private struct MusicView: View {
                    action: ("Open Settings", { openPrivacySettings("Privacy_Automation") }))
         case .track(let track):
             HStack(spacing: 14) {
-                AsyncImage(url: track.artwork) { $0.resizable().scaledToFill() } placeholder: {
-                    Image(systemName: "music.note").font(.ui(22)).frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(.white.opacity(0.1))
-                }
-                .frame(width: sized(92), height: sized(92))
-                .clipShape(.rect(cornerRadius: 16, style: .continuous))
-                .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
-                .accessibilityHidden(true)
+                Artwork(url: track.artwork, side: sized(92), radius: 16)
+                    .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(track.title).font(.ui(13, .semibold)).lineLimit(2)

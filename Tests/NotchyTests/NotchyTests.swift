@@ -128,6 +128,8 @@ struct PreferencesTests {
         #expect(!first.isWide)
         first.showsClock = false
         first.showsNowPlaying = false
+        first.showsMusic = false
+        first.savesClipboard = false
         #expect(first.weatherSite == .yr)
         first.weatherSite = .windy
         var placeChanges = 0
@@ -140,9 +142,8 @@ struct PreferencesTests {
         first.save()
         #expect(!first.hasChanges)
         let second = Preferences(defaults: defaults)
-        #expect(second.size == .large && second.style == first.style && !second.showsWeather && !second.showsNowPlaying && second.historyLimit == 50)
-        #expect(second.weatherSite == .windy && !second.showsClock)
-        #expect(second.weatherPlace == first.weatherPlace && second.weatherPlace != nil)
+        // Every setting was changed above, so one that is not saved or read back shows up here.
+        #expect(second.saved == first.saved)
         second.weatherPlace = nil
         second.save()
         #expect(Preferences(defaults: defaults).weatherPlace == nil)

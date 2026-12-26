@@ -111,12 +111,12 @@ struct PreferencesTests {
         var sizeChanges = 0
         first.onSizeChange = { sizeChanges += 1 }
         first.size = .large
-        first.glass = .dark
+        first.style = try #require(Style.presets.last).style
         first.showsWeather = false
         first.showsNowPlaying = false
         first.historyLimit = 50
         let second = Preferences(defaults: defaults)
-        #expect(second.size == .large && second.glass == .dark && !second.showsWeather && !second.showsNowPlaying && second.historyLimit == 50)
+        #expect(second.size == .large && second.style == first.style && !second.showsWeather && !second.showsNowPlaying && second.historyLimit == 50)
         #expect(sizeChanges == 1)
     }
 
@@ -127,6 +127,43 @@ struct PreferencesTests {
             right: CGRect(x: 947.5, y: 1073.5, width: 762.5, height: 33.5), scale: size.scale))
         // Room for two 28 pt buttons and their margins on each side of the notch.
         #expect((layout.expanded.width - layout.notch.width) / 2 > 80)
+    }
+}
+
+struct StyleTests {
+    @Test func unreadableSavedStyleFallsBackToTheDefault() throws {
+        let suite = "notchy-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(Data("nonsense".utf8), forKey: "style")
+        #expect(Preferences(defaults: defaults).style == Style())
+    }
+
+    @Test func coverColorsApplyOnlyWhenAsked() {
+        let red = RGB(0xC02020)
+        var style = Style()
+        #expect(style.resolved(cover: red) == style)
+        style.matchesCover = true
+        #expect(style.resolved(cover: nil) == style)
+        let resolved = style.resolved(cover: red)
+        #expect(resolved.background.red > resolved.background.blue)
+        #expect(!resolved.background.isLight && resolved.text.isLight)
+    }
+
+    @Test func averagesTheCover() throws {
+        let image = NSImage(size: NSSize(width: 64, height: 64), flipped: false) { rect in
+            NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1).setFill()
+            rect.fill()
+            return true
+        }
+        let data = try #require(image.tiffRepresentation)
+        let average = try #require(RGB(averageOf: data))
+        #expect(average.red > 0.85 && average.green < 0.25 && average.blue < 0.25)
+        #expect(RGB(averageOf: Data("broken".utf8)) == nil)
+    }
+
+    @Test(arguments: Style.presets.map(\.style)) func presetTextIsReadable(style: Style) {
+        #expect(style.text.isLight != style.background.isLight)
     }
 }
 

@@ -4,8 +4,8 @@ import SwiftUI
 private func sized(_ value: CGFloat) -> CGFloat { value * Preferences.shared.size.scale }
 
 private extension Font {
-    static func ui(_ size: CGFloat, _ weight: Weight = .regular, _ design: Design = .default) -> Font {
-        .system(size: sized(size), weight: weight, design: design)
+    static func ui(_ size: CGFloat, _ weight: Weight = .regular) -> Font {
+        .system(size: sized(size), weight: weight, design: Preferences.shared.style.typeface.design)
     }
 }
 
@@ -20,22 +20,22 @@ struct NotchView: View {
                 ClipboardView(clipboard: controller.clipboard)
                     .padding(14)
                     .frame(width: layout.expanded.width, height: layout.clipboardHeight)
-                    .glassEffect(Self.glass, in: .rect(cornerRadius: 28))
+                    .card(style, in: .rect(cornerRadius: style.cornerRadius, style: .continuous))
                     .transition(.scale(scale: 0.94, anchor: .top).combined(with: .opacity))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .environment(\.colorScheme, .dark)
     }
 
-    /// Slightly darkened so white text stays readable over light windows.
-    private static var glass: Glass { .regular.tint(.black.opacity(Preferences.shared.glass.tint)) }
+    private var style: Style { Preferences.shared.style.resolved(cover: controller.spotify.coverColor) }
+
+    private static let closedStyle = Style(material: .solid)
 
     private var mainCard: some View {
         let isOpen = controller.isOpen
         let closedSize = layout.closed(sideWidth: controller.sideWidth).size
         let size = isOpen ? layout.expanded.size : closedSize
-        let radius: CGFloat = isOpen ? 32 : 10
+        let radius: CGFloat = isOpen ? style.cornerRadius : 10
         let shape = UnevenRoundedRectangle(bottomLeadingRadius: radius, bottomTrailingRadius: radius, style: .continuous)
         return ZStack(alignment: .top) {
             if isOpen {
@@ -52,7 +52,7 @@ struct NotchView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 7) {
                         Text(track.artist).font(Font(NotchLayout.artistFont)).foregroundStyle(.secondary)
-                        Equalizer().fixedSize()
+                        Equalizer(color: style.accent.nsColor).fixedSize()
                     }
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 }
@@ -66,14 +66,18 @@ struct NotchView: View {
         }
         .frame(width: size.width, height: size.height, alignment: .top)
         .background {
-            // Solid black at the top so the glass seems to flow out of the notch.
-            LinearGradient(stops: [
-                .init(color: .black, location: 0),
-                .init(color: .black.opacity(isOpen ? 0 : 1), location: 0.55),
-            ], startPoint: .top, endPoint: .bottom)
+            if !isOpen {
+                Color.black
+            } else if style.blendsIntoNotch {
+                // Solid black beside the camera, so the panel seems to flow out of the notch.
+                LinearGradient(stops: [
+                    .init(color: .black, location: 0.5 * layout.notch.height / size.height),
+                    .init(color: .black.opacity(0), location: (layout.notch.height + 16) / size.height),
+                ], startPoint: .top, endPoint: .bottom)
+            }
         }
         .clipShape(shape)
-        .glassEffect(isOpen ? Self.glass : .identity, in: shape)
+        .card(isOpen ? style : Self.closedStyle, in: shape)
     }
 
     private var content: some View {
@@ -87,6 +91,7 @@ struct NotchView: View {
                 IconButton("Settings", symbol: "gearshape", size: 13, action: controller.openSettings)
                 IconButton("Quit Notchy", symbol: "power") { NSApp.terminate(nil) }
             }
+            .foregroundStyle(style.blendsIntoNotch ? .white : style.text.color)
             .padding(.horizontal, 14)
             .frame(height: layout.notch.height)
 
@@ -170,10 +175,10 @@ private struct Artwork: View {
     var body: some View {
         AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: {
             Image(systemName: "music.note").font(.system(size: side / 4)).frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.white.opacity(0.1))
+                .background(.foreground.opacity(0.1))
         }
         .frame(width: side, height: side)
-        .clipShape(.rect(cornerRadius: radius, style: .continuous))
+        .clipShape(.rect(cornerRadius: Preferences.shared.style.hasRoundCover ? side / 2 : radius, style: .continuous))
         .accessibilityHidden(true)
     }
 }
@@ -204,6 +209,7 @@ private struct MusicView: View {
                         IconButton("Previous", symbol: "backward.fill", size: sized(14), area: sized(28)) { spotify.send(.previous) }
                         IconButton(track.isPlaying ? "Pause" : "Play",
                                    symbol: track.isPlaying ? "pause.fill" : "play.fill", size: sized(20), area: sized(28)) { spotify.send(.playpause) }
+                            .foregroundStyle(.tint)
                         IconButton("Next", symbol: "forward.fill", size: sized(14), area: sized(28)) { spotify.send(.next) }
                     }
                     .padding(.leading, -6)
@@ -244,7 +250,7 @@ private struct ClipboardView: View {
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 8)
-                                    .background(.white.opacity(0.1), in: .rect(cornerRadius: 14, style: .continuous))
+                                    .background(.foreground.opacity(0.1), in: .rect(cornerRadius: 14, style: .continuous))
                                     .contentShape(.rect)
                             }
                             .buttonStyle(PressStyle())
@@ -302,7 +308,7 @@ private struct WeatherView: View {
                 if let city { Text(city).font(.ui(10)).lineLimit(1) }
                 HStack(spacing: 6) {
                     Image(systemName: summary.symbol).symbolRenderingMode(.multicolor).font(.ui(17))
-                    Text(degrees(forecast.current.temperature_2m)).font(.ui(30, .light, .rounded)).monospacedDigit()
+                    Text(degrees(forecast.current.temperature_2m)).font(.ui(30, .light)).monospacedDigit()
                 }
                 Text(summary.text).font(.ui(10))
                 if let high = forecast.daily.temperature_2m_max.first, let low = forecast.daily.temperature_2m_min.first {

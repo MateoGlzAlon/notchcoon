@@ -3,16 +3,22 @@ import SwiftUI
 
 /// Decorative bars, not an analysis of the audio. Core Animation moves them, so they cost the app no work per frame.
 struct Equalizer: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView { EqualizerView() }
-    func updateNSView(_ view: NSView, context: Context) {}
+    let color: NSColor
+
+    func makeNSView(context: Context) -> EqualizerView { EqualizerView() }
+    func updateNSView(_ view: EqualizerView, context: Context) { view.color = color }
 }
 
-private final class EqualizerView: NSView {
+final class EqualizerView: NSView {
     private static let size = CGSize(width: 18, height: 16)
     // Different speeds, so the bars never move in step.
     private static let durations = [0.42, 0.31, 0.5, 0.36]
     private static let restingHeights: [CGFloat] = [8, 14, 11, 6]
     private let bars = durations.map { _ in CALayer() }
+
+    var color = NSColor.white {
+        didSet { bars.forEach { $0.backgroundColor = color.cgColor } }
+    }
 
     override var intrinsicContentSize: NSSize { Self.size }
 

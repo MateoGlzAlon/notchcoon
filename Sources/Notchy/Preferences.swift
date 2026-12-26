@@ -15,18 +15,6 @@ final class Preferences {
         }
     }
 
-    enum Glass: String, CaseIterable {
-        case clear, medium, dark
-
-        var tint: Double {
-            switch self {
-            case .clear: 0.15
-            case .medium: 0.35
-            case .dark: 0.65
-            }
-        }
-    }
-
     static let shared = Preferences()
 
     var size: Size {
@@ -35,7 +23,7 @@ final class Preferences {
             onSizeChange()
         }
     }
-    var glass: Glass { didSet { defaults.set(glass.rawValue, forKey: "glass") } }
+    var style: Style { didSet { defaults.set(try? JSONEncoder().encode(style), forKey: "style") } }
     var showsMusic: Bool { didSet { defaults.set(showsMusic, forKey: "showsMusic") } }
     var showsNowPlaying: Bool { didSet { defaults.set(showsNowPlaying, forKey: "showsNowPlaying") } }
     var showsWeather: Bool { didSet { defaults.set(showsWeather, forKey: "showsWeather") } }
@@ -51,7 +39,7 @@ final class Preferences {
             "showsMusic": true, "showsNowPlaying": true, "showsWeather": true, "savesClipboard": true, "historyLimit": 20,
         ])
         size = defaults.string(forKey: "size").flatMap(Size.init) ?? .medium
-        glass = defaults.string(forKey: "glass").flatMap(Glass.init) ?? .medium
+        style = defaults.data(forKey: "style").flatMap { try? JSONDecoder().decode(Style.self, from: $0) } ?? Style()
         showsMusic = defaults.bool(forKey: "showsMusic")
         showsNowPlaying = defaults.bool(forKey: "showsNowPlaying")
         showsWeather = defaults.bool(forKey: "showsWeather")

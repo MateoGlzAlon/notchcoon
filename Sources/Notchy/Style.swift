@@ -1,0 +1,138 @@
+import AppKit
+import ImageIO
+import SwiftUI
+
+nonisolated struct RGB: Codable, Equatable, Hashable {
+    var red: Double
+    var green: Double
+    var blue: Double
+
+    init(_ hex: UInt32) {
+        red = Double(hex >> 16 & 0xFF) / 255
+        green = Double(hex >> 8 & 0xFF) / 255
+        blue = Double(hex & 0xFF) / 255
+    }
+
+    init?(_ color: NSColor) {
+        guard let color = color.usingColorSpace(.sRGB) else { return nil }
+        red = color.redComponent
+        green = color.greenComponent
+        blue = color.blueComponent
+    }
+
+    init?(averageOf imageData: Data) {
+        var pixel = [UInt8](repeating: 0, count: 4)
+        guard let source = CGImageSourceCreateWithData(imageData as CFData, nil),
+              // Thumbnail first: scaling a big image straight to one pixel skips most of it.
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                  kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 16,
+              ] as CFDictionary),
+              let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                      space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.interpolationQuality = .high
+        context.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        self.init(UInt32(pixel[0]) << 16 | UInt32(pixel[1]) << 8 | UInt32(pixel[2]))
+    }
+
+    var nsColor: NSColor { NSColor(srgbRed: red, green: green, blue: blue, alpha: 1) }
+    var color: Color { Color(.sRGB, red: red, green: green, blue: blue) }
+    var isLight: Bool { 0.299 * red + 0.587 * green + 0.114 * blue > 0.5 }
+
+    /// The same hue with another strength. Grays stay gray.
+    func adjusted(saturation: Double, brightness: Double) -> RGB {
+        let color = nsColor
+        return RGB(NSColor(colorSpace: .sRGB, hue: color.hueComponent,
+                           saturation: min(color.saturationComponent * saturation, 1), brightness: brightness, alpha: 1)) ?? self
+    }
+}
+
+/// Everything about how the open panel looks. The closed notch stays black, to match the camera housing.
+nonisolated struct Style: Codable, Equatable {
+    enum Material: String, Codable, CaseIterable { case glass, clearGlass, solid }
+    enum Typeface: String, Codable, CaseIterable {
+        case standard, rounded, serif, monospaced
+
+        var design: Font.Design {
+            switch self {
+            case .standard: .default
+            case .rounded: .rounded
+            case .serif: .serif
+            case .monospaced: .monospaced
+            }
+        }
+    }
+
+    var material = Material.glass
+    var background = RGB(0x000000)
+    /// Bottom color of the gradient.
+    var secondBackground = RGB(0x000000)
+    var usesGradient = false
+    /// How much the background color covers the glass.
+    var strength = 0.35
+    var text = RGB(0xFFFFFF)
+    var accent = RGB(0xFFFFFF)
+    var matchesCover = false
+    var typeface = Typeface.standard
+    var cornerRadius = 30.0
+    var hasBorder = false
+    var hasRoundCover = false
+    var blendsIntoNotch = true
+
+    /// The colors to draw with: the album cover's when that option is on and a cover is known.
+    func resolved(cover: RGB?) -> Style {
+        guard matchesCover, let cover else { return self }
+        var style = self
+        style.background = cover.adjusted(saturation: 1.3, brightness: 0.45)
+        style.secondBackground = cover.adjusted(saturation: 1.3, brightness: 0.18)
+        style.usesGradient = true
+        style.accent = cover.adjusted(saturation: 1.5, brightness: 1)
+        style.text = RGB(0xFFFFFF)
+        return style
+    }
+
+    var fill: LinearGradient {
+        let opacity = material == .solid ? 1 : strength
+        return LinearGradient(
+            colors: [background.color.opacity(opacity), (usesGradient ? secondBackground : background).color.opacity(opacity)],
+            startPoint: .top, endPoint: .bottom)
+    }
+
+    var glass: Glass {
+        switch material {
+        case .glass: .regular
+        case .clearGlass: .clear
+        case .solid: .identity
+        }
+    }
+
+    static let presets: [(name: String, style: Style)] = [
+        ("Glass", Style()),
+        ("Crystal", Style(material: .clearGlass, strength: 0.12)),
+        ("Midnight", Style(material: .solid, background: RGB(0x23285A), secondBackground: RGB(0x0B0C1A), usesGradient: true,
+                           accent: RGB(0x9D90FF))),
+        ("Raccoon", Style(material: .solid, background: RGB(0x5A6178), secondBackground: RGB(0x23263A), usesGradient: true,
+                          accent: RGB(0xB9AEFF), typeface: .rounded)),
+        ("Sunset", Style(material: .solid, background: RGB(0xD94F3D), secondBackground: RGB(0x6A1FA8), usesGradient: true,
+                         accent: RGB(0xFFE08A), typeface: .rounded)),
+        ("Forest", Style(background: RGB(0x0F5132), strength: 0.6, accent: RGB(0x8CE99A))),
+        ("Paper", Style(material: .solid, background: RGB(0xF5F1E8), text: RGB(0x2B2A33), accent: RGB(0xD9482B),
+                        typeface: .serif, blendsIntoNotch: false)),
+        ("Terminal", Style(material: .solid, background: RGB(0x050805), text: RGB(0x7CFF9B), accent: RGB(0x7CFF9B),
+                           typeface: .monospaced, cornerRadius: 12, hasBorder: true)),
+    ]
+}
+
+extension View {
+    /// Background, border and text color of one card of the open panel.
+    func card(_ style: Style, in shape: some InsettableShape) -> some View {
+        foregroundStyle(style.text.color)
+            .tint(style.accent.color)
+            .environment(\.colorScheme, style.text.isLight ? .dark : .light)
+            .background(style.fill, in: shape)
+            .overlay {
+                if style.hasBorder { shape.strokeBorder(style.accent.color.opacity(0.7), lineWidth: 1.5).allowsHitTesting(false) }
+            }
+            .glassEffect(style.glass, in: shape)
+    }
+}

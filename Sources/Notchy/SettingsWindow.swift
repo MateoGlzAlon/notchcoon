@@ -46,7 +46,24 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     }
 
     /// Clicking anywhere else closes it, and the notch folds with it.
-    func windowDidResignKey(_ notification: Notification) { window?.close() }
+    func windowDidResignKey(_ notification: Notification) { closeUnlessStillInUse() }
+
+    func windowWillClose(_ notification: Notification) {
+        if NSColorPanel.sharedColorPanelExists { NSColorPanel.shared.close() }
+    }
+
+    /// The color picker is a window of its own, so using it takes the focus from the settings.
+    private func closeUnlessStillInUse() {
+        Task {
+            // The next window gets the focus a moment after this one loses it.
+            try? await Task.sleep(for: .milliseconds(100))
+            guard let window, window.isVisible, !window.isKeyWindow else { return }
+            if NSColorPanel.sharedColorPanelExists, NSColorPanel.shared.isKeyWindow { return }
+            window.close()
+        }
+    }
+
+    @objc private func colorPanelDidResignKey() { closeUnlessStillInUse() }
 
     private func makeWindow() -> NSWindow {
         // Takes the keyboard focus without activating Notchy, which macOS may refuse for an app without a Dock icon.
@@ -59,11 +76,29 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         window.hidesOnDeactivate = false
         window.isReleasedWhenClosed = false
         window.delegate = self
+        let colorPanel = NSColorPanel.shared
+        colorPanel.level = .floating
+        colorPanel.hidesOnDeactivate = false
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(colorPanelDidResignKey), name: NSWindow.didResignKeyNotification, object: colorPanel)
         return window
     }
 }
 
 struct SettingsView: View {
+    let preferences: Preferences
+    let loginItem: LoginItem
+
+    var body: some View {
+        TabView {
+            Tab("General", systemImage: "gearshape") { GeneralSettings(preferences: preferences, loginItem: loginItem) }
+            Tab("Style", systemImage: "paintpalette") { StyleSettings(preferences: preferences) }
+        }
+        .frame(width: 460, height: 620)
+    }
+}
+
+private struct GeneralSettings: View {
     @Bindable var preferences: Preferences
     @Bindable var loginItem: LoginItem
 
@@ -80,20 +115,6 @@ struct SettingsView: View {
                     Text("Could not change it: \(error)").font(.callout).foregroundStyle(.red)
                 }
             }
-            Section("Appearance") {
-                Picker("Size", selection: $preferences.size) {
-                    Text("Small").tag(Preferences.Size.small)
-                    Text("Medium").tag(Preferences.Size.medium)
-                    Text("Large").tag(Preferences.Size.large)
-                }
-                .pickerStyle(.segmented)
-                Picker("Glass", selection: $preferences.glass) {
-                    Text("Clear").tag(Preferences.Glass.clear)
-                    Text("Medium").tag(Preferences.Glass.medium)
-                    Text("Dark").tag(Preferences.Glass.dark)
-                }
-                .pickerStyle(.segmented)
-            }
             Section("Show") {
                 Toggle("Spotify music", isOn: $preferences.showsMusic)
                 Toggle("Now playing in the closed notch", isOn: $preferences.showsNowPlaying)
@@ -109,7 +130,5 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 440)
-        .fixedSize(horizontal: false, vertical: true)
     }
 }

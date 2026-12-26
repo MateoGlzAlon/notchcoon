@@ -14,6 +14,10 @@ final class Spotify {
     enum Command: String { case playpause, next = "next track", previous = "previous track" }
 
     private(set) var state = State.closed
+    /// Average color of the current album cover, kept up to date only while the style uses it.
+    private(set) var coverColor: RGB?
+    private var coverColorURL: URL?
+
     var playingTrack: Track? {
         if case .track(let track) = state, track.isPlaying { track } else { nil }
     }
@@ -33,6 +37,19 @@ final class Spotify {
         guard !isRefreshing else { return }
         isRefreshing = true
         defer { isRefreshing = false }
+        await readTrack()
+        await updateCoverColor()
+    }
+
+    private func updateCoverColor() async {
+        guard Preferences.shared.style.matchesCover, case .track(let track) = state, let url = track.artwork,
+              url != coverColorURL else { return }
+        guard let (data, _) = try? await URLSession.shared.data(from: url) else { return }
+        coverColorURL = url
+        coverColor = RGB(averageOf: data)
+    }
+
+    private func readTrack() async {
         // Asked first because sending the script would launch Spotify.
         guard isRunning else { return update(.closed) }
         let permission = await Self.requestPermission()

@@ -86,6 +86,7 @@ final class NotchController {
     /// Width of the strip on each side of the closed notch, 0 when nothing plays and no timer runs.
     private(set) var sideWidth: CGFloat = 0
 
+    @ObservationIgnored private let coonie = Coonie()
     @ObservationIgnored private let settings = SettingsWindow()
     @ObservationIgnored private var panel: NotchPanel?
     @ObservationIgnored private var layout: NotchLayout?
@@ -104,6 +105,8 @@ final class NotchController {
         countdown.onChange = { [weak self] in self?.countdownChanged() }
         hotKey.use(Preferences.shared.shortcut)
         Preferences.shared.onShortcutChange = { [weak self] in self?.hotKey.use(Preferences.shared.shortcut) }
+        coonie.isOut = Preferences.shared.showsCoonie
+        Preferences.shared.onCoonieChange = { [weak self] in self?.coonie.isOut = Preferences.shared.showsCoonie }
         updateScreen()
         Preferences.shared.onSizeChange = { [weak self] in self?.updateScreen() }
         NotificationCenter.default.addObserver(

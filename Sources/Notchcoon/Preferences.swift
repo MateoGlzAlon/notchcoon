@@ -32,6 +32,7 @@ final class Preferences {
         var showsTimer = true
         var showsKeepAwake = true
         var showsShelf = true
+        var showsCoonie = true
         var showsMeetings = true
         var shortcut = Shortcut.controlOptionN
 
@@ -49,12 +50,14 @@ final class Preferences {
             if preview.size != oldValue.size || preview.isWide != oldValue.isWide { onSizeChange() }
             if preview.weatherPlace != oldValue.weatherPlace { onPlaceChange() }
             if preview.shortcut != oldValue.shortcut { onShortcutChange() }
+            if preview.showsCoonie != oldValue.showsCoonie { onCoonieChange() }
         }
     }
 
     @ObservationIgnored var onSizeChange: () -> Void = {}
     @ObservationIgnored var onPlaceChange: () -> Void = {}
     @ObservationIgnored var onShortcutChange: () -> Void = {}
+    @ObservationIgnored var onCoonieChange: () -> Void = {}
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -75,6 +78,7 @@ final class Preferences {
         read("showsTimer", \.showsTimer)
         read("showsKeepAwake", \.showsKeepAwake)
         read("showsShelf", \.showsShelf)
+        read("showsCoonie", \.showsCoonie)
         read("showsMeetings", \.showsMeetings)
         if let shortcut = defaults.string(forKey: "shortcut").flatMap(Shortcut.init) { values.shortcut = shortcut }
         if let limit = defaults.object(forKey: "historyLimit") as? Int { values.historyLimit = max(1, limit) }
@@ -105,6 +109,7 @@ final class Preferences {
         defaults.set(preview.showsTimer, forKey: "showsTimer")
         defaults.set(preview.showsKeepAwake, forKey: "showsKeepAwake")
         defaults.set(preview.showsShelf, forKey: "showsShelf")
+        defaults.set(preview.showsCoonie, forKey: "showsCoonie")
         defaults.set(preview.showsMeetings, forKey: "showsMeetings")
         defaults.set(preview.shortcut.rawValue, forKey: "shortcut")
         saved = preview

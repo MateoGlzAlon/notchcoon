@@ -78,6 +78,10 @@ To update it, run `make update`. It closes Notchcoon, so the clipboard history i
 
 Drag files onto the notch and they stay in the **Files** card. Drag them out later into any app, one by one or all at once. Notchcoon only remembers where they are: it never moves, changes or deletes them, and the list is gone when you quit.
 
+### Coonie
+
+Coonie is a small raccoon that walks along the top of the Dock, rests and sometimes falls asleep. Clicks go through her, so she never gets in the way. Turn her off in **Settings > General**.
+
 ### Settings
 
 - **General:** open at login (on by default), the keys that open the panel, what the panel shows, the city of the weather, which website opens when you click it, and how many copied items to keep.
@@ -125,6 +129,7 @@ macOS asks for each one when it is needed. All are in **System Settings > Privac
 - It only appears on the built-in screen, not on external displays. With the lid closed there is no panel: to quit Notchcoon, open the lid or use Activity Monitor.
 - Music works with Spotify and Apple's Music app only.
 - Keep awake does not stop the Mac from sleeping when you close the lid.
+- Coonie only guesses how wide the Dock is, so she may turn around before its ends.
 - The Files card takes files, not images dragged from a website.
 - Pasting on click expects a keyboard layout with V in the QWERTY position.
 

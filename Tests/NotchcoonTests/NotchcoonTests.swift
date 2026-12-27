@@ -135,6 +135,7 @@ struct PreferencesTests {
         first.showsTimer = false
         first.showsKeepAwake = false
         first.showsShelf = false
+        first.showsCoonie = false
         first.showsMeetings = false
         var shortcutChanges = 0
         first.onShortcutChange = { shortcutChanges += 1 }

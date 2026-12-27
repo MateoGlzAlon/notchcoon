@@ -113,7 +113,7 @@ private struct TodoForm: View {
                 }
             }
         }
-        .buttonStyle(.bordered).buttonBorderShape(.capsule)
+        .capsuleButtons()
         .padding(.horizontal, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onExitCommand(perform: todos.cancel)

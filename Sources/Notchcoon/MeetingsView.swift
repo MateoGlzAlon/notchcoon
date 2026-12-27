@@ -52,7 +52,7 @@ private struct MeetingRow: View {
             .accessibilityElement(children: .combine)
             if let url = meeting.joinURL {
                 Button("Join") { NSWorkspace.shared.open(url) }
-                    .buttonStyle(.bordered).buttonBorderShape(.capsule)
+                    .capsuleButtons()
                     .accessibilityLabel("Join \(meeting.title)")
                     .help(url.host() ?? "")
             }

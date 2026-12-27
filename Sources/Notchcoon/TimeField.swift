@@ -86,7 +86,7 @@ struct TimeField: View {
                     Button("Cancel") { keyboard.typing = nil }
                     Button("Start", action: start).disabled(end == nil)
                 }
-                .buttonStyle(.bordered).buttonBorderShape(.capsule)
+                .capsuleButtons()
                 .frame(height: sized(26))
             }
         }

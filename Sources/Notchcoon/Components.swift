@@ -111,6 +111,11 @@ extension View {
     }
 }
 
+extension View {
+    /// In the color of the text: while the panel has the keyboard, macOS would write them in the accent color, too faint on some styles.
+    func capsuleButtons() -> some View { buttonStyle(.bordered).buttonBorderShape(.capsule).tint(.primary) }
+}
+
 /// Message plus the one action that fixes it.
 struct Notice: View {
     let text: String
@@ -119,7 +124,7 @@ struct Notice: View {
     var body: some View {
         VStack(spacing: 8) {
             Text(text).font(.ui(11)).dimmed().multilineTextAlignment(.center)
-            if let action { Button(action.label, action: action.run).buttonStyle(.bordered).buttonBorderShape(.capsule) }
+            if let action { Button(action.label, action: action.run).capsuleButtons() }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

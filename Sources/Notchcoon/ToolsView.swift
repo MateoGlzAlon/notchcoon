@@ -31,7 +31,7 @@ struct TimerView: View {
             HStack {
                 Text(note).font(.ui(11)).dimmed()
                 Spacer()
-                Button(button, action: countdown.stop).buttonStyle(.bordered).buttonBorderShape(.capsule)
+                Button(button, action: countdown.stop).capsuleButtons()
             }
             .frame(height: sized(26))
         }
@@ -49,7 +49,7 @@ struct KeepAwakeView: View {
                 Spacer()
                 Text(keepAwake.end.map { "Awake until \(ClockText.time($0))" } ?? "The Mac sleeps as usual").font(.ui(10)).dimmed()
                 if keepAwake.mode != .off {
-                    Button("Turn off") { keepAwake.set(.off) }.buttonStyle(.bordered).buttonBorderShape(.capsule)
+                    Button("Turn off") { keepAwake.set(.off) }.capsuleButtons()
                 }
             }
             .frame(height: sized(26))

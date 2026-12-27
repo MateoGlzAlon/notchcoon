@@ -7,13 +7,16 @@ struct ToolsTests {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: "Europe/Madrid"))
         let now = Date(timeIntervalSince1970: 1_798_311_900)  // 20:05 in Madrid
-        func seconds(_ text: String, _ cycle: Locale.HourCycle = .zeroToTwentyThree) -> Double? {
-            ExactTime.end(text, from: now, calendar: calendar, hourCycle: cycle)?.timeIntervalSince(now)
+        func seconds(_ text: String, _ kind: ExactTime.Kind, _ cycle: Locale.HourCycle = .zeroToTwentyThree) -> Double? {
+            ExactTime.end(text, as: kind, from: now, calendar: calendar, hourCycle: cycle)?.timeIntervalSince(now)
         }
         for (text, minutes) in [("25", 25.0), (" 1h 20m ", 80), ("1h20", nil), ("2 hours", 120), ("90s", 1.5), ("1 min 30 sec", 1.5),
-                                ("20:45", 40), ("8:45 pm", 40), ("9pm", 55), ("20.45", 40), ("07:05", 660), ("7 am", 655), ("20:05", 1440),
-                                ("", nil), ("0", nil), ("soon", nil), ("25:00", nil), ("20:60", nil), ("13 pm", nil), ("-5", nil), ("99h", nil)] as [(String, Double?)] {
-            #expect(seconds(text) == minutes.map { $0 * 60 }, "\(text)")
+                                ("", nil), ("0", nil), ("soon", nil), ("-5", nil), ("99h", nil)] as [(String, Double?)] {
+            #expect(seconds(text, .length) == minutes.map { $0 * 60 }, "\(text)")
+        }
+        for (text, minutes) in [("20:45", 40), ("8:45 pm", 40), ("9pm", 55), ("20.45", 40), ("07:05", 660), ("7 am", 655), ("20:05", 1440),
+                                ("", nil), ("soon", nil), ("25", nil), ("25:00", nil), ("20:60", nil), ("13 pm", nil), ("-5", nil)] as [(String, Double?)] {
+            #expect(seconds(text, .clock) == minutes.map { $0 * 60 }, "\(text)")
         }
         // Only what each field asks for.
         func hours(_ text: String, _ kind: ExactTime.Kind) -> Double? {
@@ -22,7 +25,7 @@ struct ToolsTests {
         #expect(hours("3h", .length) == 3 && hours("18:30", .length) == nil)
         #expect(hours("3h", .clock) == nil && hours("22:05", .clock) == 2 && hours("6", .clock).map { $0 > 9 } == true)
         // The next one on a 12-hour clock, not tomorrow morning's.
-        let evening = seconds("8:45", .oneToTwelve)
+        let evening = seconds("8:45", .clock, .oneToTwelve)
         #expect(evening == 2400)
     }
 

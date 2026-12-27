@@ -3,11 +3,10 @@ import SwiftUI
 /// Reads what is typed as an exact time: a length ("25", "1h 20m", "90s") or the time of a clock ("17:45", "5:45 pm").
 nonisolated enum ExactTime {
     enum Kind {
-        case any, length, clock
+        case length, clock
 
         var example: String {
             switch self {
-            case .any: "25, 1h 20m or 17:45"
             case .length: "3h, 1h 20m or 47 min"
             case .clock: "18:30"
             }
@@ -15,10 +14,12 @@ nonisolated enum ExactTime {
     }
 
     /// When it ends, at most a day later. Nil when it cannot be understood.
-    static func end(_ text: String, as kind: Kind = .any, from now: Date, calendar: Calendar = .current, hourCycle: Locale.HourCycle = Locale.current.hourCycle) -> Date? {
+    static func end(_ text: String, as kind: Kind, from now: Date, calendar: Calendar = .current, hourCycle: Locale.HourCycle = Locale.current.hourCycle) -> Date? {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let end = (kind == .clock ? nil : length(text)).map(now.addingTimeInterval)
-            ?? (kind == .length ? nil : clock(text, allowsHourAlone: kind == .clock, from: now, calendar: calendar, hourCycle: hourCycle))
+        let end = switch kind {
+        case .length: length(text).map(now.addingTimeInterval)
+        case .clock: clock(text, from: now, calendar: calendar, hourCycle: hourCycle)
+        }
         guard let end, end > now, end.timeIntervalSince(now) <= 25 * 3600 else { return nil }
         return end
     }
@@ -32,9 +33,9 @@ nonisolated enum ExactTime {
     }
 
     /// The next time a clock shows it, today or tomorrow.
-    private static func clock(_ text: String, allowsHourAlone: Bool, from now: Date, calendar: Calendar, hourCycle: Locale.HourCycle) -> Date? {
+    private static func clock(_ text: String, from now: Date, calendar: Calendar, hourCycle: Locale.HourCycle) -> Date? {
         guard let match = text.wholeMatch(of: #/(\d{1,2})(?:[:.](\d{2}))?\s*(?:([ap])\.?m?\.?)?/#),
-              allowsHourAlone || match.2 != nil || match.3 != nil, let hour = Int(match.1), let minute = Int(match.2 ?? "0"), minute < 60 else { return nil }
+              let hour = Int(match.1), let minute = Int(match.2 ?? "0"), minute < 60 else { return nil }
         let hours: [Int]
         if let half = match.3 {
             guard (1...12).contains(hour) else { return nil }

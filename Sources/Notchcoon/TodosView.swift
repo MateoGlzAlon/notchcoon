@@ -11,6 +11,12 @@ struct TodosView: View {
                 HStack {
                     Text("To-dos").font(.ui(13, .semibold))
                     Spacer()
+                    if !todos.removed.isEmpty {
+                        headerButton("Undo", help: "Bring back what you just deleted", action: todos.undoRemove)
+                    }
+                    if todos.items.contains(where: \.isDone) {
+                        headerButton("Clear done", help: "Delete the to-dos that are done", action: todos.removeDone)
+                    }
                     IconButton("New to-do", symbol: "plus", size: 13, area: 22) { todos.edit() }
                 }
                 .padding(.horizontal, 6)
@@ -26,7 +32,15 @@ struct TodosView: View {
                     .scrollIndicators(.never)
                 }
             }
+            .onDisappear(perform: todos.forgetRemoved)
         }
+    }
+
+    private func headerButton(_ title: String, help: String, action: @escaping () -> Void) -> some View {
+        Button(title) { withAnimation(.smooth(duration: 0.25), action) }
+            .buttonStyle(PressStyle())
+            .font(.ui(11)).padding(.trailing, 4)
+            .help(help)
     }
 
     private func row(_ todo: Todo) -> some View {

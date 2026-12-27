@@ -36,6 +36,31 @@ struct TodosTests {
         }
     }
 
+    @Test func bringsBackWhatWasDeleted() throws {
+        try withDefaults { defaults in
+            let todos = Todos(defaults: defaults)
+            for title in ["Milk", "Rent", "Call"] {
+                todos.edit()
+                todos.draft.title = title
+                todos.save()
+            }
+            todos.toggleDone(todos.items[0])
+            todos.toggleDone(todos.items[1])
+            let before = Set(todos.items.map(\.id))
+            todos.removeDone()
+            #expect(todos.items.map(\.title) == ["Call"])
+            todos.undoRemove()
+            // Pressed twice, it must not bring them back twice.
+            todos.undoRemove()
+            #expect(todos.items.count == 3 && Set(todos.items.map(\.id)) == before)
+            #expect(Todos(defaults: defaults).items == todos.items)
+            todos.remove(todos.items[0])
+            todos.forgetRemoved()
+            todos.undoRemove()
+            #expect(todos.items.count == 2)
+        }
+    }
+
     @Test func keepsAListItCannotRead() throws {
         try withDefaults { defaults in
             defaults.set(Data("newer format".utf8), forKey: "todos")

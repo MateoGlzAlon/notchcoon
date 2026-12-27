@@ -112,7 +112,11 @@ struct NotchView: View {
                 if Preferences.shared.showsTimer {
                     IconButton("Timer", symbol: "timer", size: 13) { controller.toggle(.timer) }
                 }
-                Spacer()
+                if Preferences.shared.showsCoonie {
+                    CoonieView(notchWidth: layout.notch.width).padding(.horizontal, 4)
+                } else {
+                    Spacer()
+                }
                 if Preferences.shared.showsKeepAwake {
                     IconButton("Keep awake", symbol: controller.keepAwake.mode == .off ? "cup.and.saucer" : "cup.and.saucer.fill",
                                size: 13) { controller.toggle(.keepAwake) }

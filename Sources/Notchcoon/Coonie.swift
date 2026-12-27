@@ -1,111 +1,73 @@
 import AppKit
+import SwiftUI
 
-/// Coonie, the raccoon that walks inside the Dock, in front of its icons.
-final class Coonie {
-    private var window: NSWindow?
-    private var task: Task<Void, Never>?
+/// Coonie, the raccoon that lives in the top bar of the open panel and walks behind the camera.
+struct CoonieView: NSViewRepresentable {
+    let notchWidth: CGFloat
+
+    func makeNSView(context: Context) -> CoonieNSView { CoonieNSView() }
+    func updateNSView(_ view: CoonieNSView, context: Context) { view.notchWidth = notchWidth }
+}
+
+final class CoonieNSView: NSView {
+    var notchWidth: CGFloat = 0
     private let raccoon = Raccoon()
-    /// In screen coordinates, so he stays where he is when the Dock changes.
-    private var x: CGFloat?
+    private var task: Task<Void, Never>?
     /// Points per second.
-    private static let speed = 34.0
+    private static let speed = 26.0
 
     init() {
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(dockMoved), name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        super.init(frame: .zero)
+        wantsLayer = true
+        layer?.addSublayer(raccoon.layer)
+        setAccessibilityElement(false)
     }
 
-    var isOut = false {
-        didSet { if isOut != oldValue { restart() } }
-    }
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
 
-    @objc private func dockMoved() { if isOut { restart() } }
+    /// Every click goes to what is behind.
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
-    private func restart() {
+    /// Only alive while the panel is open.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
         task?.cancel()
-        window?.orderOut(nil)
-        guard isOut else { return }
-        task = Task { await live() }
+        raccoon.layer.isHidden = true
+        if window != nil { task = Task { [weak self] in await self?.live() } }
     }
 
     private func live() async {
-        while !Task.isCancelled {
-            guard let track = placeWindow() else { return }
-            let range = track.minX...(track.maxX - track.height * Raccoon.size.width / Raccoon.size.height)
-            let start = min(max(x ?? .random(in: range), range.lowerBound), range.upperBound)
-            let end = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? start : CGFloat.random(in: range)
+        // The panel gets its size first.
+        try? await Task.sleep(for: .milliseconds(300))
+        var x: CGFloat?
+        while !Task.isCancelled, let window {
+            let width = bounds.height * Raccoon.size.width / Raccoon.size.height
+            // The window is centered on the camera.
+            let camera = convert(CGPoint(x: window.frame.width / 2, y: 0), from: nil).x
+            let hidden = (camera - notchWidth / 2)...(camera + notchWidth / 2)
+            guard let end = Self.spots(from: 0, to: bounds.width, width: width, hidden: hidden).randomElement().map(CGFloat.random) else { return }
+            raccoon.setHeight(bounds.height)
+            raccoon.layer.isHidden = false
+            // He comes out from behind the camera.
+            let start = x ?? camera - width / 2
             x = end
-            // A few steps are not worth getting up for.
-            if abs(end - start) > 30 {
+            if abs(end - start) > 8, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
                 let duration = abs(end - start) / Self.speed
-                raccoon.walk(from: start - track.minX, to: end - track.minX, duration: duration)
+                raccoon.walk(from: start, to: end, duration: duration)
                 try? await Task.sleep(for: .seconds(duration))
                 guard !Task.isCancelled else { return }
             }
-            let isTired = Int.random(in: 0..<4) == 0
-            raccoon.rest(at: end - track.minX, isAsleep: isTired)
-            try? await Task.sleep(for: .seconds(isTired ? .random(in: 20...40) : Double.random(in: 3...Raccoon.longestRest)))
+            let isTired = Int.random(in: 0..<5) == 0
+            raccoon.rest(at: end, isAsleep: isTired)
+            try? await Task.sleep(for: .seconds(isTired ? .random(in: 10...20) : Double.random(in: 2...Raccoon.longestRest)))
         }
     }
 
-    /// Again before every walk, because apps come and go and the Dock grows with them.
-    private func placeWindow() -> CGRect? {
-        // The Dock takes room from the screen it is on.
-        guard let screen = NSScreen.screens.first(where: { $0.visibleFrame.minY > $0.frame.minY }) ?? NSScreen.screens.first else { return nil }
-        let track = DockTrack.current(on: screen)
-        let window = window ?? makeWindow()
-        self.window = window
-        if window.frame != track { window.setFrame(track, display: true) }
-        raccoon.setHeight(track.height)
-        window.orderFrontRegardless()
-        return track
-    }
-
-    private func makeWindow() -> NSWindow {
-        let window = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        // In front of the Dock, whose magnified icons would cover him.
-        window.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)) + 1)
-        window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
-        window.isOpaque = false
-        window.backgroundColor = .clear
-        window.hasShadow = false
-        window.hidesOnDeactivate = false
-        window.canHide = false
-        window.isReleasedWhenClosed = false
-        // Every click goes to what is behind.
-        window.ignoresMouseEvents = true
-        let view = NSView()
-        view.wantsLayer = true
-        view.layer?.addSublayer(raccoon.layer)
-        view.setAccessibilityElement(false)
-        window.contentView = view
-        return window
-    }
-}
-
-/// Where he walks.
-nonisolated enum DockTrack {
-    /// macOS does not tell how wide the Dock is without the Accessibility permission. Its icons without the gaps
-    /// between them are a bit less, so he never walks past its ends.
-    static func frame(screen: CGRect, visible: CGRect, icons: Int, iconSize: CGFloat) -> CGRect {
-        let dockHeight = visible.minY - screen.minY
-        // As tall as an icon and at the same height. Hidden or on a side, the Dock takes no room: then on the edge of the screen.
-        let isBelow = dockHeight > iconSize / 2
-        let height = isBelow ? min(iconSize, dockHeight * 0.8) : iconSize
-        let width = min(max(CGFloat(icons) * iconSize, 200), screen.width - 40)
-        return CGRect(x: screen.midX - width / 2, y: screen.minY + (isBelow ? (dockHeight - height) / 2 : 0), width: width, height: height).integral
-    }
-
-    @MainActor static func current(on screen: NSScreen) -> CGRect {
-        let dock = UserDefaults(suiteName: "com.apple.dock")
-        let apps = (dock?.array(forKey: "persistent-apps") ?? []).compactMap {
-            (($0 as? [String: Any])?["tile-data"] as? [String: Any])?["bundle-identifier"] as? String
-        }
-        let running = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }.compactMap(\.bundleIdentifier)
-        // Finder is running, but it is not in the list of kept apps. The last one is the Trash.
-        let icons = Set(apps).union(running).count + (dock?.array(forKey: "persistent-others")?.count ?? 0) + 1
-        let size = dock?.object(forKey: "tilesize") as? Double ?? 48
-        return frame(screen: screen.frame, visible: screen.visibleFrame, icons: icons, iconSize: size)
+    /// Where he can stop and be seen: on each side of the camera, if he fits.
+    nonisolated static func spots(from start: CGFloat, to end: CGFloat, width: CGFloat, hidden: ClosedRange<CGFloat>) -> [ClosedRange<CGFloat>] {
+        [(start, min(hidden.lowerBound, end) - width), (max(hidden.upperBound, start), end - width)]
+            .filter { $0.0 <= $0.1 }.map { $0.0...$0.1 }
     }
 }
 

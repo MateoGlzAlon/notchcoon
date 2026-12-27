@@ -50,14 +50,12 @@ final class Preferences {
             if preview.size != oldValue.size || preview.isWide != oldValue.isWide { onSizeChange() }
             if preview.weatherPlace != oldValue.weatherPlace { onPlaceChange() }
             if preview.shortcut != oldValue.shortcut { onShortcutChange() }
-            if preview.showsCoonie != oldValue.showsCoonie { onCoonieChange() }
         }
     }
 
     @ObservationIgnored var onSizeChange: () -> Void = {}
     @ObservationIgnored var onPlaceChange: () -> Void = {}
     @ObservationIgnored var onShortcutChange: () -> Void = {}
-    @ObservationIgnored var onCoonieChange: () -> Void = {}
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {

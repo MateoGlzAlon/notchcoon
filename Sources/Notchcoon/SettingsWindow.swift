@@ -170,7 +170,7 @@ private struct GeneralSettings: View {
                 Toggle("Timer", isOn: $preferences.showsTimer)
                 Toggle("Keep awake", isOn: $preferences.showsKeepAwake)
                 Toggle("File shelf", isOn: $preferences.showsShelf)
-                Toggle("Coonie, a raccoon on the Dock", isOn: $preferences.showsCoonie)
+                Toggle("Coonie, a raccoon in the notch", isOn: $preferences.showsCoonie)
             }
             Section("Weather") {
                 LabeledContent("Location") {

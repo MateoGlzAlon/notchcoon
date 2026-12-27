@@ -65,6 +65,21 @@ struct ClipboardFeatureTests {
         #expect(texts(history.items) == ["text"])
     }
 
+    @Test func clearsAPastedPasswordButNothingCopiedLater() async throws {
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        let password = try #require(ClipboardItem(text: "secret", isSecret: true))
+        #expect(password.write(to: pasteboard))
+        await Clipboard.clear(pasteboard, after: .milliseconds(10))
+        #expect(pasteboard.string(forType: .string) == nil)
+        #expect(password.write(to: pasteboard))
+        let clearing = Task { await Clipboard.clear(pasteboard, after: .milliseconds(200)) }
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(try #require(ClipboardItem(text: "later")).write(to: pasteboard))
+        await clearing.value
+        #expect(pasteboard.string(forType: .string) == "later")
+    }
+
     @Test func clearRemovesPins() throws {
         var history = try history("a", pinned: ["a"])
         history.clear()

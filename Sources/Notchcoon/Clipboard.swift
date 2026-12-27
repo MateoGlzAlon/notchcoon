@@ -195,6 +195,7 @@ final class Clipboard {
         guard item.write(to: pasteboard) else { return }
         lastChange = pasteboard.changeCount
         history.add(item)
+        if item.isSecret { Task { await Self.clear(pasteboard) } }
         // Asks only the first time; the item stays copied either way.
         needsPastePermission = !CGPreflightPostEventAccess() && !CGRequestPostEventAccess()
         guard !needsPastePermission else { return }
@@ -204,6 +205,13 @@ final class Clipboard {
             try? await Task.sleep(for: .milliseconds(200))
             if !isSearching { Self.pressCommandV() }
         }
+    }
+
+    /// Password managers clear what they copied, so a password copied from here must not stay either. Anything copied later does.
+    static func clear(_ pasteboard: NSPasteboard, after wait: Duration = .seconds(90)) async {
+        let change = pasteboard.changeCount
+        try? await Task.sleep(for: wait)
+        if pasteboard.changeCount == change { pasteboard.clearContents() }
     }
 
     func startSearch() {

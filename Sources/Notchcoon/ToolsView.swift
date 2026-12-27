@@ -1,36 +1,15 @@
 import SwiftUI
 
-struct ToolsView: View {
+struct TimerView: View {
     let countdown: Countdown
-    let keepAwake: KeepAwake
     /// Remembers the last one chosen.
     @AppStorage("customTimerMinutes") private var customMinutes = 10
 
     var body: some View {
-        VStack(spacing: sized(12)) {
-            timer.frame(maxWidth: .infinity, maxHeight: .infinity)
-            Divider()
-            HStack {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Keep awake").font(.ui(13, .semibold))
-                    if let end = keepAwake.end { Text("Until \(ClockText.time(end))").font(.ui(10)).dimmed() }
-                }
-                Spacer()
-                Picker("Keep awake", selection: Binding { keepAwake.mode } set: { keepAwake.set($0) }) {
-                    Text("Off").tag(KeepAwake.Mode.off)
-                    Text("1 hour").tag(KeepAwake.Mode.hour)
-                    Text("Always").tag(KeepAwake.Mode.always)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
-            }
-            .frame(height: sized(34))
-        }
-        .padding(.horizontal, 6)
+        content.padding(.horizontal, 6).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    @ViewBuilder private var timer: some View {
+    @ViewBuilder private var content: some View {
         switch countdown.state {
         case .idle:
             VStack(alignment: .leading, spacing: sized(10)) {
@@ -73,5 +52,30 @@ struct ToolsView: View {
                 Button("OK", action: countdown.stop).buttonStyle(.bordered).buttonBorderShape(.capsule)
             }
         }
+    }
+}
+
+struct KeepAwakeView: View {
+    let keepAwake: KeepAwake
+
+    var body: some View {
+        VStack(spacing: sized(10)) {
+            Text("Keep awake").font(.ui(13, .semibold))
+            Picker("Keep awake", selection: Binding { keepAwake.mode } set: { keepAwake.set($0) }) {
+                Text("Off").tag(KeepAwake.Mode.off)
+                Text("1 hour").tag(KeepAwake.Mode.hour)
+                Text("Always").tag(KeepAwake.Mode.always)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            Text(status).font(.ui(10)).dimmed()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var status: String {
+        if let end = keepAwake.end { return "The Mac stays awake until \(ClockText.time(end))" }
+        return keepAwake.mode == .off ? "The Mac sleeps as usual" : "The Mac stays awake until you turn this off"
     }
 }

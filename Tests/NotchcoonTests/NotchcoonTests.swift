@@ -132,7 +132,8 @@ struct PreferencesTests {
         first.showsNowPlaying = false
         first.showsMusic = false
         first.savesClipboard = false
-        first.showsTools = false
+        first.showsTimer = false
+        first.showsKeepAwake = false
         first.showsShelf = false
         first.showsMeetings = false
         var shortcutChanges = 0

@@ -29,7 +29,8 @@ final class Preferences {
         var showsClock = true
         var savesClipboard = true
         var historyLimit = 20
-        var showsTools = true
+        var showsTimer = true
+        var showsKeepAwake = true
         var showsShelf = true
         var showsMeetings = true
         var shortcut = Shortcut.controlOptionN
@@ -71,7 +72,8 @@ final class Preferences {
         read("showsWeather", \.showsWeather)
         read("showsClock", \.showsClock)
         read("savesClipboard", \.savesClipboard)
-        read("showsTools", \.showsTools)
+        read("showsTimer", \.showsTimer)
+        read("showsKeepAwake", \.showsKeepAwake)
         read("showsShelf", \.showsShelf)
         read("showsMeetings", \.showsMeetings)
         if let shortcut = defaults.string(forKey: "shortcut").flatMap(Shortcut.init) { values.shortcut = shortcut }
@@ -100,7 +102,8 @@ final class Preferences {
         defaults.set(preview.weatherPlace.flatMap { try? JSONEncoder().encode($0) }, forKey: "weatherPlace")
         defaults.set(preview.savesClipboard, forKey: "savesClipboard")
         defaults.set(preview.historyLimit, forKey: "historyLimit")
-        defaults.set(preview.showsTools, forKey: "showsTools")
+        defaults.set(preview.showsTimer, forKey: "showsTimer")
+        defaults.set(preview.showsKeepAwake, forKey: "showsKeepAwake")
         defaults.set(preview.showsShelf, forKey: "showsShelf")
         defaults.set(preview.showsMeetings, forKey: "showsMeetings")
         defaults.set(preview.shortcut.rawValue, forKey: "shortcut")

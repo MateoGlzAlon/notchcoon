@@ -167,7 +167,8 @@ private struct GeneralSettings: View {
                 Toggle("Date and time", isOn: $preferences.showsClock)
                 Toggle("Next meetings, by clicking the time", isOn: $preferences.showsMeetings)
                     .disabled(!preferences.showsClock)
-                Toggle("Timer and keep awake", isOn: $preferences.showsTools)
+                Toggle("Timer", isOn: $preferences.showsTimer)
+                Toggle("Keep awake", isOn: $preferences.showsKeepAwake)
                 Toggle("File shelf", isOn: $preferences.showsShelf)
             }
             Section("Weather") {

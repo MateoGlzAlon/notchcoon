@@ -21,7 +21,8 @@ struct NotchView: View {
                     case .clipboard: ClipboardView(clipboard: controller.clipboard)
                     case .shelf: ShelfView(shelf: controller.shelf)
                     case .meetings: MeetingsView(meetings: controller.meetings)
-                    case .tools: ToolsView(countdown: controller.countdown, keepAwake: controller.keepAwake)
+                    case .timer: TimerView(countdown: controller.countdown)
+                    case .keepAwake: KeepAwakeView(keepAwake: controller.keepAwake)
                     }
                 }
                 .padding(14)
@@ -108,14 +109,13 @@ struct NotchView: View {
                 if Preferences.shared.showsShelf {
                     IconButton("Files", symbol: controller.shelf.items.isEmpty ? "tray" : "tray.full", size: 13) { controller.toggle(.shelf) }
                 }
-                if Preferences.shared.showsTools {
-                    IconButton("Timer and keep awake", symbol: "timer", size: 13) { controller.toggle(.tools) }
+                if Preferences.shared.showsTimer {
+                    IconButton("Timer", symbol: "timer", size: 13) { controller.toggle(.timer) }
                 }
                 Spacer()
-                if Preferences.shared.showsTools {
-                    let isAwake = controller.keepAwake.mode != .off
-                    IconButton(isAwake ? "Let the Mac sleep" : "Keep awake", symbol: isAwake ? "cup.and.saucer.fill" : "cup.and.saucer",
-                               size: 13) { controller.keepAwake.set(isAwake ? .off : .always) }
+                if Preferences.shared.showsKeepAwake {
+                    IconButton("Keep awake", symbol: controller.keepAwake.mode == .off ? "cup.and.saucer" : "cup.and.saucer.fill",
+                               size: 13) { controller.toggle(.keepAwake) }
                 }
                 IconButton("Settings", symbol: "gearshape", size: 13, action: controller.openSettings)
                 IconButton("Quit Notchcoon", symbol: "power") { NSApp.terminate(nil) }

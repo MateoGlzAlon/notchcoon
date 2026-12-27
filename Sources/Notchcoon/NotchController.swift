@@ -58,7 +58,7 @@ private final class NotchHostingView: NSHostingView<NotchView> {
 }
 
 /// The card that hangs below the open panel, one at a time.
-enum Drawer { case clipboard, tools, shelf, meetings }
+enum Drawer { case clipboard, timer, keepAwake, shelf, meetings }
 
 @Observable
 final class NotchController {
@@ -75,7 +75,8 @@ final class NotchController {
     var visibleDrawer: Drawer? {
         switch drawer {
         case .clipboard: Preferences.shared.savesClipboard ? drawer : nil
-        case .tools: Preferences.shared.showsTools ? drawer : nil
+        case .timer: Preferences.shared.showsTimer ? drawer : nil
+        case .keepAwake: Preferences.shared.showsKeepAwake ? drawer : nil
         case .shelf: Preferences.shared.showsShelf ? drawer : nil
         // Opened from the clock.
         case .meetings: Preferences.shared.showsMeetings && Preferences.shared.showsClock ? drawer : nil
@@ -259,9 +260,9 @@ final class NotchController {
 
     /// Turned off in the settings, they would go on without a button to stop them. The saved ones: a preview must not stop anything.
     private func stopHiddenTools() {
-        guard !Preferences.shared.saved.showsTools else { return }
-        if keepAwake.mode != .off { keepAwake.set(.off) }
-        if countdown.state != .idle { countdown.stop() }
+        let saved = Preferences.shared.saved
+        if !saved.showsKeepAwake, keepAwake.mode != .off { keepAwake.set(.off) }
+        if !saved.showsTimer, countdown.state != .idle { countdown.stop() }
     }
 
     /// The song in the closed notch, unless it is turned off.
@@ -275,7 +276,7 @@ final class NotchController {
         guard countdown.state == .finished else { return }
         NSSound(named: "Glass")?.play()
         open()
-        if drawer != .tools { toggle(.tools) }
+        if drawer != .timer { toggle(.timer) }
     }
 
     private func updateStrip() {

@@ -68,27 +68,57 @@ struct TimeField: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let end = ExactTime.end(keyboard.time, as: kind, from: context.date)
-            HStack(spacing: 8) {
-                if !keyboard.time.isEmpty {
-                    Text(end.map { "Ends at \(ClockText.time($0))" } ?? "Not a time").font(.ui(10)).dimmed().lineLimit(1).fixedSize()
+            if kind == .length {
+                VStack(spacing: sized(8)) {
+                    field.multilineTextAlignment(.center)
+                        // macOS does not center the prompt of a field.
+                        .overlay { if keyboard.time.isEmpty { Text(kind.example).dimmed().allowsHitTesting(false).accessibilityHidden(true) } }
+                        .font(.ui(64, .bold)).foregroundStyle(.tint)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(.foreground.opacity(0.1), in: .rect(cornerRadius: 14, style: .continuous))
+                    HStack(spacing: 8) {
+                        ending(end)
+                        Spacer()
+                        Button("Cancel") { keyboard.typing = nil }.buttonStyle(.bordered).buttonBorderShape(.capsule)
+                        startButton(end)
+                    }
+                    .frame(height: sized(26))
                 }
-                TextField(kind == .length ? "Hours, minutes and seconds" : "Exact time", text: $keyboard.time, prompt: Text(kind.example).foregroundStyle(.foreground.opacity(Style.dimmedOpacity)))
-                    .textFieldStyle(.plain)
-                    .font(.ui(12)).monospacedDigit()
-                    .focused($isFocused)
-                    .onChange(of: keyboard.time) { if kind == .length { keyboard.time = ExactTime.masked(keyboard.time) } }
-                    .padding(.horizontal, 10).padding(.vertical, 5)
-                    .background(.foreground.opacity(0.1), in: .capsule)
-                    .frame(width: sized(150))
-                    .onSubmit(start)
-                    .onExitCommand { keyboard.typing = nil }
-                Button("Start", action: start).buttonStyle(.bordered).buttonBorderShape(.capsule).disabled(end == nil)
+            } else {
+                HStack(spacing: 8) {
+                    ending(end)
+                    field.font(.ui(12))
+                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(.foreground.opacity(0.1), in: .capsule)
+                        .frame(width: sized(150))
+                    startButton(end)
+                }
             }
         }
         .onAppear { isFocused = true }
         // The keyboard must go back when the card closes too.
         // Unless another field took it.
         .onDisappear { if keyboard.typing == kind { keyboard.typing = nil } }
+    }
+
+    private var field: some View {
+        TextField(kind == .length ? "Hours, minutes and seconds" : "Exact time", text: $keyboard.time, prompt: Text(kind == .length ? "" : kind.example).foregroundStyle(.foreground.opacity(Style.dimmedOpacity)))
+            .textFieldStyle(.plain)
+            .monospacedDigit()
+            .focused($isFocused)
+            .onChange(of: keyboard.time) { if kind == .length { keyboard.time = ExactTime.masked(keyboard.time) } }
+            .onSubmit(start)
+            .onExitCommand { keyboard.typing = nil }
+    }
+
+    @ViewBuilder private func ending(_ end: Date?) -> some View {
+        if !keyboard.time.isEmpty {
+            Text(end.map { "Ends at \(ClockText.time($0))" } ?? "Not a time").font(.ui(10)).dimmed().lineLimit(1).fixedSize()
+        }
+    }
+
+    private func startButton(_ end: Date?) -> some View {
+        Button("Start", action: start).buttonStyle(.bordered).buttonBorderShape(.capsule).disabled(end == nil)
     }
 
     private func start() {

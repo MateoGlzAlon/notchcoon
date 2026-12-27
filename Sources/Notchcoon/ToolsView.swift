@@ -64,20 +64,22 @@ private struct TimeTiles: View {
     let action: (KeepAwake.Mode, Duration) -> Void
 
     var body: some View {
+        if keyboard.typing == .length {
+            TimeField(keyboard: keyboard, kind: .length) { start(.custom, until: $0) }
+        } else {
+            tiles
+        }
+    }
+
+    private var tiles: some View {
         VStack(alignment: .leading, spacing: sized(8)) {
-            Group {
-                if keyboard.typing == .length {
-                    TimeField(keyboard: keyboard, kind: .length) { start(.custom, until: $0) }
-                } else {
-                    HStack(spacing: 8) {
-                        ForEach(minutes, id: \.self) { minutes in
-                            TileButton(minutes == 60 ? "1 hour" : "\(minutes) min", isOn: mode == .minutes(minutes)) {
-                                action(.minutes(minutes), .seconds(minutes * 60))
-                            }
-                        }
-                        TileButton("Custom", isOn: mode == .custom) { keyboard.typing = .length }
+            HStack(spacing: 8) {
+                ForEach(minutes, id: \.self) { minutes in
+                    TileButton(minutes == 60 ? "1 hour" : "\(minutes) min", isOn: mode == .minutes(minutes)) {
+                        action(.minutes(minutes), .seconds(minutes * 60))
                     }
                 }
+                TileButton("Custom", isOn: mode == .custom) { keyboard.typing = .length }
             }
             .frame(height: sized(42))
             Group {

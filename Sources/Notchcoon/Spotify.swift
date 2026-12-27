@@ -180,7 +180,8 @@ final class Spotify {
         coverTries = 0
         guard let url = track.artwork else { return setCover(nil) }
         Task {
-            let data = try? await URLSession.shared.data(from: url).0
+            // The previous cover stays meanwhile, so not for long.
+            let data = try? await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 5)).0
             guard coverKey == key else { return }
             setCover(data)
             // Tried again on the next refresh.

@@ -68,6 +68,16 @@ struct TodosTests {
         #expect(text(todo) == "Late · Today 20:00")
         todo.isDone = true
         #expect(text(todo) == "Today 20:00")
+        var new = Todo()
+        new.addTime(now: now, calendar: calendar)
+        #expect(text(new) == "Today 23:59")
+        // A time already chosen stays.
+        new.due = now + 1500
+        new.addTime(now: now, calendar: calendar)
+        #expect(text(new) == "Today 20:30")
+        var tomorrow = Todo(due: Todo.day(1, after: now, calendar: calendar))
+        tomorrow.addTime(now: now, calendar: calendar)
+        #expect(text(tomorrow) == "Tomorrow 23:59")
         // Without a time it is not late until the day is over.
         #expect(text(Todo(due: Todo.day(0, after: now, calendar: calendar))) == "Today")
         #expect(text(Todo(due: Todo.day(-1, after: now, calendar: calendar))) == "Late · Fri 25 Dec")

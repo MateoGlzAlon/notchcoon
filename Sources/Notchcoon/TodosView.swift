@@ -81,11 +81,7 @@ private struct TodoForm: View {
             HStack(spacing: 8) {
                 Button("Today") { todos.draft.move(to: 0) }
                 Button("Tomorrow") { todos.draft.move(to: 1) }
-                Button("Custom") {
-                    // Starts at the next full hour, or at the day already chosen.
-                    todos.draft.due = todos.draft.due ?? Calendar.current.nextDate(after: .now, matching: DateComponents(minute: 0), matchingPolicy: .nextTime)
-                    todos.draft.hasTime = true
-                }
+                Button("Custom") { todos.draft.addTime() }
                 Spacer(minLength: 0)
                 if let due = todos.draft.due {
                     let hasTime = todos.draft.hasTime == true
@@ -95,8 +91,7 @@ private struct TodoForm: View {
                         .datePickerStyle(.stepperField).labelsHidden().fixedSize()
                         .environment(\.locale, ClockText.locale())
                     IconButton(hasTime ? "Remove the time" : "Add a time", symbol: hasTime ? "clock.fill" : "clock", size: 12, area: 22) {
-                        todos.draft.hasTime = !hasTime
-                        if hasTime { todos.draft.due = Todo.day(0, after: due) }
+                        if hasTime { (todos.draft.due, todos.draft.hasTime) = (Todo.day(0, after: due), nil) } else { todos.draft.addTime() }
                     }
                     IconButton("Remove the date", symbol: "xmark", size: 10, area: 22) { (todos.draft.due, todos.draft.hasTime) = (nil, nil) }
                 } else {

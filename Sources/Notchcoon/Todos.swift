@@ -23,6 +23,13 @@ nonisolated struct Todo: Codable, Identifiable, Equatable {
         self.due = calendar.date(bySettingHour: time.hour ?? 12, minute: time.minute ?? 0, second: 0, of: day)
     }
 
+    /// The end of the day already chosen, or of today.
+    mutating func addTime(now: Date = .now, calendar: Calendar = .current) {
+        guard hasTime != true else { return }
+        due = calendar.date(bySettingHour: 23, minute: 59, second: 0, of: due ?? now)
+        hasTime = true
+    }
+
     func isLate(at now: Date, calendar: Calendar = .current) -> Bool {
         guard !isDone, let due, let days = daysLeft(from: now, calendar: calendar) else { return false }
         return hasTime == true ? due < now : days < 0

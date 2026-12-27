@@ -21,4 +21,13 @@ struct ClosingRuleTests {
         #expect(answers.last == closes)
         #expect(!answers.dropLast().contains(true))
     }
+
+    @Test func staysClosedUntilThePointerLeaves() {
+        var rule = OpeningRule()
+        var answers = [rule.shouldOpen(isHovered: true)]
+        rule.staysClosed = true
+        // The window changes size under the pointer, for example when a song starts. Then it leaves, and comes back.
+        for isHovered in [true, true, false, true] { answers.append(rule.shouldOpen(isHovered: isHovered)) }
+        #expect(answers == [true, false, false, false, true])
+    }
 }

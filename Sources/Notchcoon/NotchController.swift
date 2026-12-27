@@ -92,6 +92,18 @@ nonisolated struct ClosingRule {
     }
 }
 
+/// Whether the closed panel has to open. Closed without the mouse, the pointer may still rest on the notch, and must not open it again.
+nonisolated struct OpeningRule {
+    var staysClosed = false
+
+    /// The pointer also "enters" and "leaves" when the window changes size under it, so only where it really is counts.
+    @discardableResult
+    mutating func shouldOpen(isHovered: Bool) -> Bool {
+        if !isHovered { staysClosed = false }
+        return isHovered && !staysClosed
+    }
+}
+
 /// The card that hangs below the open panel, one at a time.
 enum Drawer { case clipboard, timer, keepAwake, shelf, metrics, todos, meetings }
 
@@ -133,8 +145,7 @@ final class NotchController {
     /// Files are being dragged in: if they leave again, the panel must not stay in the way.
     @ObservationIgnored private var isWelcomingFiles = false
     @ObservationIgnored private lazy var hotKey = HotKey { [weak self] in self?.togglePanel() }
-    /// Closed without the mouse: the pointer may still rest on the notch, and must not open it again.
-    @ObservationIgnored private var staysClosed = false
+    @ObservationIgnored private var opening = OpeningRule()
     @ObservationIgnored private var animationEnd = ContinuousClock.now
 
     func start() {
@@ -201,7 +212,10 @@ final class NotchController {
         view.sizingOptions = []
         view.safeAreaRegions = []
         view.onEnter = { [weak self] in self?.openIfHovered() }
-        view.onExit = { [weak self] in self?.forgetStayingClosed() }
+        view.onExit = { [weak self] in
+            guard let self else { return }
+            opening.shouldOpen(isHovered: isHovered)
+        }
         view.onFilesEnter = { [weak self] in self?.welcomeFiles() ?? false }
         view.onFilesDrop = { [weak self] in self?.shelf.add($0) }
         view.registerForDraggedTypes([.fileURL])
@@ -221,14 +235,8 @@ final class NotchController {
 
     private var isHovered: Bool { layout.map { NotchLayout.contains(NSEvent.mouseLocation, in: closedFrame($0)) } ?? false }
 
-    /// The pointer also "enters" when the window changes size under it, so `staysClosed` counts here too.
     private func openIfHovered() {
-        if isHovered, !staysClosed { open(hovered: true) }
-    }
-
-    /// Only once the pointer has really left the notch, not when the window changes size under it.
-    private func forgetStayingClosed() {
-        if !isHovered { staysClosed = false }
+        if opening.shouldOpen(isHovered: isHovered) { open(hovered: true) }
     }
 
     func open(hovered: Bool = false) {
@@ -268,7 +276,7 @@ final class NotchController {
     func close(staysClosed: Bool = false) {
         // Without its view a drag would be cancelled.
         guard isOpen, !shelf.isDragging else { return }
-        self.staysClosed = staysClosed
+        opening.staysClosed = staysClosed
         cancelTasks()
         endTyping()
         animate {
@@ -284,7 +292,6 @@ final class NotchController {
             await waitForAnimation()
             guard !Task.isCancelled, let panel, let layout else { return }
             panel.setFrame(closedFrame(layout), display: true)
-            forgetStayingClosed()
             openIfHovered()
         }]
     }

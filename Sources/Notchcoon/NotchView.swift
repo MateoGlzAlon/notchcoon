@@ -58,7 +58,7 @@ struct NotchView: View {
                             Artwork(image: controller.spotify.cover, side: 22, radius: 6)
                             Text(track.title).font(.system(size: 11, weight: .semibold))
                         } else if controller.countdown.running != nil {
-                            Image(systemName: "timer").font(.system(size: 13))
+                            Image(systemName: "hourglass").font(.system(size: 13))
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -112,10 +112,10 @@ struct NotchView: View {
                     IconButton("Files", symbol: controller.shelf.items.isEmpty ? "tray" : "tray.full", size: 13) { controller.toggle(.shelf) }
                 }
                 if Preferences.shared.showsTimer {
-                    IconButton("Timer", symbol: controller.countdown.state == .finished ? "bell.fill" : "timer", size: 13) { controller.toggle(.timer) }
+                    IconButton("Timer", symbol: controller.countdown.state == .finished ? "bell.fill" : "hourglass", size: 13) { controller.toggle(.timer) }
                 }
                 if Preferences.shared.showsMetrics {
-                    IconButton("Mac metrics", symbol: "gauge.with.dots.needle.50percent", size: 13) { controller.toggle(.metrics) }
+                    IconButton("Mac metrics", symbol: "chart.bar.fill", size: 13) { controller.toggle(.metrics) }
                 }
                 if Preferences.shared.showsCoonie {
                     CoonieView(notchWidth: layout.notch.width).padding(.horizontal, 4)
@@ -126,7 +126,7 @@ struct NotchView: View {
                     IconButton("To-dos", symbol: "checklist", size: 13) { controller.toggle(.todos) }
                 }
                 if Preferences.shared.showsKeepAwake {
-                    IconButton("Keep awake", symbol: controller.keepAwake.mode == .off ? "cup.and.saucer" : "cup.and.saucer.fill",
+                    IconButton("Keep awake", symbol: controller.keepAwake.mode == .off ? "sun.max" : "sun.max.fill",
                                size: 13) { controller.toggle(.keepAwake) }
                 }
                 IconButton("Settings", symbol: "gearshape", size: 13, action: controller.openSettings)

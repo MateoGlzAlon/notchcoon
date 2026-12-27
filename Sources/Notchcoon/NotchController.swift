@@ -63,6 +63,29 @@ private final class NotchHostingView: NSHostingView<NotchView> {
     }
 }
 
+/// Whether the open panel has to close, asked again and again with where the pointer is.
+nonisolated struct ClosingRule {
+    /// Opened without the mouse, it stays open until the pointer has been inside once.
+    private var hasEntered: Bool
+    private var misses = 0
+
+    init(hasEntered: Bool) { self.hasEntered = hasEntered }
+
+    /// `isBusy` keeps it open wherever the pointer is.
+    mutating func shouldClose(isInside: Bool, isBusy: Bool, isPressed: Bool, isWelcomingFiles: Bool) -> Bool {
+        // The song bar can be dragged past the edge of the panel.
+        let isDragging = hasEntered && isPressed && !isWelcomingFiles
+        if isInside || isBusy || isDragging {
+            hasEntered = true
+            misses = 0
+        } else if hasEntered {
+            misses += 1
+        }
+        // Twice in a row, so brushing the edge does not close it.
+        return misses >= 2
+    }
+}
+
 /// The card that hangs below the open panel, one at a time.
 enum Drawer { case clipboard, timer, keepAwake, shelf, metrics, todos, meetings }
 
@@ -209,10 +232,8 @@ final class NotchController {
     }
 
     private func closeWhenPointerLeaves(hasEntered: Bool) async {
-        // Opened without the mouse, it stays open until the pointer has been inside once.
-        var hasEntered = hasEntered
-        var misses = 0
-        while misses < 2 {
+        var rule = ClosingRule(hasEntered: hasEntered)
+        while true {
             do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
             guard let layout else { return }
             let pointer = NSEvent.mouseLocation
@@ -221,14 +242,8 @@ final class NotchController {
                 || NotchLayout.contains(pointer, in: closedFrame(layout))
             let isPressed = NSEvent.pressedMouseButtons != 0
             if !isPressed { isWelcomingFiles = false }
-            // The song bar can be dragged past the edge of the panel.
-            let isDragging = shelf.isDragging || hasEntered && isPressed && !isWelcomingFiles
-            if settings.isVisible || clipboard.isSearching || keyboard.typing != nil || todos.isTyping || isDragging || isInside {
-                hasEntered = true
-                misses = 0
-            } else if hasEntered {
-                misses += 1
-            }
+            let isBusy = settings.isVisible || clipboard.isSearching || keyboard.typing != nil || todos.isTyping || shelf.isDragging
+            if rule.shouldClose(isInside: isInside, isBusy: isBusy, isPressed: isPressed, isWelcomingFiles: isWelcomingFiles) { break }
         }
         close()
     }

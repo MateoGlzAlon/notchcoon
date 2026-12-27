@@ -126,7 +126,7 @@ struct NotchView: View {
                     IconButton("To-dos", symbol: "checklist", size: 13, isOn: controller.drawer == .todos) { controller.toggle(.todos) }
                 }
                 if Preferences.shared.showsKeepAwake {
-                    IconButton("Keep awake", symbol: controller.keepAwake.mode == .off ? "sun.max" : "sun.max.fill",
+                    IconButton("Keep awake", symbol: controller.keepAwake.mode == .off ? "cup.and.saucer" : "cup.and.saucer.fill",
                                size: 13, isOn: controller.drawer == .keepAwake) { controller.toggle(.keepAwake) }
                 }
                 IconButton("Settings", symbol: "gearshape", size: 13, action: controller.openSettings)

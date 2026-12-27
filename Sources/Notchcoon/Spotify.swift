@@ -14,6 +14,21 @@ final class Spotify {
         var artwork: URL?
     }
     enum State: Equatable { case closed, denied, stopped, failed, track(Track) }
+    /// What macOS says about controlling a player.
+    enum Connection {
+        case notInstalled, notRunning, notAsked, denied, connected
+
+        /// Nil when macOS could not tell.
+        init?(permission: OSStatus) {
+            switch permission {
+            case noErr: self = .connected
+            case OSStatus(errAEEventNotPermitted): self = .denied
+            case OSStatus(errAEEventWouldRequireUserConsent): self = .notAsked
+            case OSStatus(procNotFound): self = .notRunning
+            default: return nil
+            }
+        }
+    }
     enum Command: String { case playpause, next = "next track", previous = "previous track" }
 
     private(set) var state = State.closed
@@ -38,7 +53,10 @@ final class Spotify {
     private var lastUsed: Player?
     /// Players that hang are left alone until then, so they do not slow down the other one.
     private var retryDates: [Player: ContinuousClock.Instant] = [:]
-    private var askingPermission: Set<Player> = []
+    /// Players whose prompt is waiting for an answer.
+    private(set) var askingPermission: Set<Player> = []
+    /// Only as fresh as the last `checkConnection`.
+    private(set) var connections: [Player: Connection] = [:]
 
     private let queries: [Player: NSAppleScript?] = [
         .spotify: query(.spotify, artwork: "artwork url of current track"),
@@ -53,25 +71,33 @@ final class Spotify {
     }
 
     func refresh() async {
-        guard !isRefreshing else { return }
+        guard !isRefreshing, Preferences.shared.showsMusic else { return }
         isRefreshing = true
         defer { isRefreshing = false }
         var states: [Player: State] = [:]
         var playbacks: [Player: Playback] = [:]
-        for player in Player.allCases {
-            (states[player], playbacks[player]) = await read(player)
-        }
+        var ignored: Set<Player>
+        // Again if the choice changed meanwhile: the refresh for that change found this one still running.
+        repeat {
+            ignored = Preferences.shared.ignoredPlayers
+            for player in Player.allCases {
+                (states[player], playbacks[player]) = await read(player)
+            }
+        } while ignored != Preferences.shared.ignoredPlayers
         hasTimedOut = !states.isEmpty && states.keys.allSatisfy(isHanging)
         guard let chosen = Player.choose(from: states, lastUsed: lastUsed), let new = states[chosen] else {
-            return show(.closed, of: Player.spotify.url == nil ? .music : .spotify)
+            return show(.closed, of: Player.toOffer(ignoring: ignored) { $0.url != nil })
         }
         show(new, of: chosen, playback: playbacks[chosen])
         if playingTrack != nil { lastUsed = chosen }
         updateCover()
     }
 
-    /// No state when the player is closed.
+    private func isIgnored(_ player: Player) -> Bool { Preferences.shared.ignoredPlayers.contains(player) }
+
+    /// No state when the player is closed or ignored.
     private func read(_ player: Player) async -> (State?, Playback?) {
+        if isIgnored(player) { return (nil, nil) }
         // Asked first because sending the script would launch the player.
         guard player.isRunning else {
             retryDates[player] = nil
@@ -81,11 +107,11 @@ final class Spotify {
         // Checking again could wait for the open prompt too.
         if askingPermission.contains(player) { return (.denied, nil) }
         let permission = await Self.permission(for: player.rawValue, prompting: false)
-        guard player.isRunning else { return (nil, nil) }
-        switch permission {
-        case noErr: break
-        case OSStatus(errAEEventNotPermitted): return (.denied, nil)
-        case OSStatus(errAEEventWouldRequireUserConsent):
+        guard player.isRunning, !isIgnored(player) else { return (nil, nil) }
+        switch Connection(permission: permission) {
+        case .connected: break
+        case .denied: return (.denied, nil)
+        case .notAsked:
             askPermission(for: player)
             return (.denied, nil)
         default: return (.failed, nil)
@@ -178,7 +204,7 @@ final class Spotify {
     }
 
     private func perform(_ action: String) {
-        if player.isRunning {
+        if player.isRunning, !isIgnored(player) {
             lastUsed = player
             // The refresh shows what went wrong, if it still does.
             _ = run(player.script(action), on: player)
@@ -194,6 +220,35 @@ final class Spotify {
         if let url = player.url { NSWorkspace.shared.open(url) }
     }
 
+    /// Never prompts, and never opens the player.
+    func checkConnection(of player: Player) async {
+        // Checking could wait for the open prompt.
+        guard !askingPermission.contains(player) else { return }
+        let new = player.url == nil ? .notInstalled
+            : Connection(permission: await Self.permission(for: player.rawValue, prompting: false))
+        if new != connections[player] { connections[player] = new }
+    }
+
+    /// Opens the player if needed, because macOS only asks about apps that are running.
+    func connect(_ player: Player) {
+        guard let url = player.url else { return }
+        if !player.isRunning {
+            let configuration = NSWorkspace.OpenConfiguration()
+            // The settings window closes when another app takes the keyboard.
+            configuration.activates = false
+            NSWorkspace.shared.openApplication(at: url, configuration: configuration, completionHandler: nil)
+        }
+        Task {
+            // Up to 10 s. A player that just opened takes a moment to be known to macOS.
+            for _ in 0..<20 {
+                await checkConnection(of: player)
+                guard connections[player] == .notRunning, !askingPermission.contains(player) else { break }
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+            if connections[player] == .notAsked, !isIgnored(player) { askPermission(for: player) } else { await refresh() }
+        }
+    }
+
     private func show(_ new: State, of newPlayer: Player, playback newPlayback: Playback? = nil) {
         if newPlayer != player { player = newPlayer }
         if new != state { state = new }
@@ -204,8 +259,11 @@ final class Spotify {
     private func askPermission(for player: Player) {
         guard askingPermission.insert(player).inserted else { return }
         Task {
-            _ = await Self.permission(for: player.rawValue, prompting: true)
+            let connection = Connection(permission: await Self.permission(for: player.rawValue, prompting: true))
             askingPermission.remove(player)
+            if connection != connections[player] { connections[player] = connection }
+            // Only when allowed: without an answer, a refresh would ask again at once.
+            if connection == .connected { await refresh() }
         }
     }
 

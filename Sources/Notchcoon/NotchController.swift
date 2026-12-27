@@ -97,7 +97,7 @@ final class NotchController {
     /// Width of the strip on each side of the closed notch, 0 when nothing plays and no timer runs.
     private(set) var sideWidth: CGFloat = 0
 
-    @ObservationIgnored private let settings = SettingsWindow()
+    @ObservationIgnored private lazy var settings = SettingsWindow(meetings: meetings, spotify: spotify)
     @ObservationIgnored private var panel: NotchPanel?
     @ObservationIgnored private var layout: NotchLayout?
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
@@ -117,6 +117,8 @@ final class NotchController {
         countdown.onChange = { [weak self] in self?.countdownChanged() }
         hotKey.use(Preferences.shared.shortcut)
         Preferences.shared.onShortcutChange = { [weak self] in self?.hotKey.use(Preferences.shared.shortcut) }
+        Preferences.shared.onCalendarsChange = { [weak self] in self?.meetings.refresh() }
+        Preferences.shared.onPlayersChange = { [weak self] in Task { await self?.spotify.refresh() } }
         updateScreen()
         Preferences.shared.onSizeChange = { [weak self] in self?.updateScreen() }
         NotificationCenter.default.addObserver(

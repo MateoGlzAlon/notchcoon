@@ -52,6 +52,25 @@ nonisolated struct CalendarEvent {
     }
 }
 
+/// An account added in System Settings, such as iCloud or Google.
+nonisolated struct CalendarAccount: Identifiable {
+    struct Entry: Identifiable {
+        let id: String
+        let title: String
+        let color: Color
+    }
+
+    let id: String
+    let name: String
+    let calendars: [Entry]
+
+    /// The calendars to read. Nil when there are none, because EventKit takes an empty list as all of them.
+    static func shown(_ calendars: [String], hidden: Set<String>) -> Set<String>? {
+        let shown = Set(calendars).subtracting(hidden)
+        return shown.isEmpty ? nil : shown
+    }
+}
+
 /// Finds the link of the video call. Anyone can send an invitation, so only known services are accepted.
 nonisolated enum JoinLink {
     private static let hosts = ["zoom.us", "meet.google.com", "teams.microsoft.com", "teams.live.com", "webex.com",
@@ -106,6 +125,8 @@ final class Meetings {
 
     private(set) var access = Access.notAsked
     private(set) var upcoming: [Meeting] = []
+    /// With all their calendars, also the hidden ones.
+    private(set) var accounts: [CalendarAccount] = []
     /// For the clock.
     var next: Meeting? { Meeting.next(upcoming, at: .now) }
     /// Kept alive, because without a store there are no notifications of changes.
@@ -140,14 +161,18 @@ final class Meetings {
         guard access == .allowed else {
             calendar = nil
             upcoming = []
+            accounts = []
             return
         }
         // A store created before the access was granted stays empty.
         let calendar = calendar ?? CalendarReader()
         self.calendar = calendar
+        let hidden = Preferences.shared.hiddenCalendars
         task = Task {
-            let meetings = await calendar.today()
+            let accounts = await calendar.accounts()
+            let meetings = await calendar.today(hidden: hidden)
             guard !Task.isCancelled else { return }
+            self.accounts = accounts
             upcoming = meetings
             // Ended meetings leave without a change in the calendar.
             while let end = upcoming.map(\.end).min() {
@@ -163,14 +188,34 @@ final class Meetings {
 private actor CalendarReader {
     private let store = EKEventStore()
 
-    func today() -> [Meeting] {
+    func accounts() -> [CalendarAccount] {
+        Dictionary(grouping: store.calendars(for: .event)) { $0.source?.sourceIdentifier ?? "" }
+            .map { id, calendars in
+                CalendarAccount(
+                    id: id,
+                    name: calendars.first?.source?.title ?? "Other",
+                    calendars: calendars
+                        .map { .init(id: $0.calendarIdentifier, title: $0.title, color: Color($0)) }
+                        .sorted { ($0.title, $0.id) < ($1.title, $1.id) })
+            }
+            .sorted { ($0.name, $0.id) < ($1.name, $1.id) }
+    }
+
+    func today(hidden: Set<String>) -> [Meeting] {
         let now = Date.now
         guard !Task.isCancelled,
               let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: now))
         else { return [] }
-        let events = store.events(matching: store.predicateForEvents(withStart: now, end: tomorrow, calendars: nil))
+        let calendars = store.calendars(for: .event)
+        guard let shown = CalendarAccount.shown(calendars.map(\.calendarIdentifier), hidden: hidden) else { return [] }
+        let events = store.events(matching: store.predicateForEvents(
+            withStart: now, end: tomorrow, calendars: calendars.filter { shown.contains($0.calendarIdentifier) }))
         return CalendarEvent.upcoming(events.map(CalendarEvent.init), at: now)
     }
+}
+
+private nonisolated extension Color {
+    init(_ calendar: EKCalendar) { self = calendar.cgColor.map { Color(cgColor: $0) } ?? .gray }
 }
 
 private nonisolated extension CalendarEvent {
@@ -182,7 +227,7 @@ private nonisolated extension CalendarEvent {
             start: event.startDate,
             end: event.endDate,
             joinURL: JoinLink.find(url: event.url, location: event.location, notes: event.notes),
-            color: event.calendar?.cgColor.map { Color(cgColor: $0) } ?? .gray)
+            color: event.calendar.map { Color($0) } ?? .gray)
         isAllDay = event.isAllDay
         isCancelled = event.status == .canceled
         isDeclined = event.attendees?.contains { $0.isCurrentUser && $0.participantStatus == .declined } ?? false

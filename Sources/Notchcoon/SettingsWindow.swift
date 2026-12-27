@@ -52,7 +52,15 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     private let loginItem = LoginItem()
     private let colorEditor = ColorEditor()
     private let placeSearch = PlaceSearch()
+    private let meetings: Meetings
+    private let spotify: Spotify
     private var window: NSWindow?
+    /// Connecting asks for permission or opens System Settings, and both take the focus.
+    private var isConnecting = false
+
+    init(meetings: Meetings, spotify: Spotify) {
+        (self.meetings, self.spotify) = (meetings, spotify)
+    }
 
     var isVisible: Bool { window?.isVisible ?? false }
 
@@ -72,14 +80,17 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         window.makeKeyAndOrderFront(nil)
     }
 
-    /// Clicking anywhere else closes it, and the notch folds with it.
-    func windowDidResignKey(_ notification: Notification) { window?.close() }
+    /// Clicking anywhere else closes it, except in Connections, and the notch folds with it.
+    func windowDidResignKey(_ notification: Notification) { if !isConnecting { window?.close() } }
 
     /// Whatever was not saved goes back to how it was.
     func windowWillClose(_ notification: Notification) {
         Preferences.shared.discard()
         loginItem.reset()
         placeSearch.query = ""
+        isConnecting = false
+        // Kept, its views would go on checking the music apps.
+        window = nil
     }
 
     private func makeWindow() -> NSWindow {
@@ -88,7 +99,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
                              backing: .buffered, defer: false)
         let content = NSHostingController(
             rootView: SettingsView(preferences: .shared, loginItem: loginItem, colorEditor: colorEditor,
-                                   placeSearch: placeSearch))
+                                   placeSearch: placeSearch, meetings: meetings, spotify: spotify,
+                                   onConnections: { [weak self] in self?.isConnecting = $0 }))
         content.sizingOptions = []
         window.contentViewController = content
         window.title = "Notchcoon Settings"
@@ -107,6 +119,9 @@ struct SettingsView: View {
     let loginItem: LoginItem
     let colorEditor: ColorEditor
     let placeSearch: PlaceSearch
+    let meetings: Meetings
+    let spotify: Spotify
+    let onConnections: (Bool) -> Void
 
     var body: some View {
         let hasChanges = preferences.hasChanges || loginItem.hasChanges
@@ -114,6 +129,15 @@ struct SettingsView: View {
             TabView {
                 Tab("General", systemImage: "gearshape") {
                     GeneralSettings(preferences: preferences, loginItem: loginItem, placeSearch: placeSearch)
+                }
+                Tab("Connections", systemImage: "link") {
+                    Form {
+                        CalendarSettings(preferences: preferences, meetings: meetings)
+                        MusicSettings(preferences: preferences, spotify: spotify)
+                    }
+                    .formStyle(.grouped)
+                    .onAppear { onConnections(true) }
+                    .onDisappear { onConnections(false) }
                 }
                 Tab("Style", systemImage: "paintpalette") { StyleSettings(preferences: preferences, colorEditor: colorEditor) }
             }

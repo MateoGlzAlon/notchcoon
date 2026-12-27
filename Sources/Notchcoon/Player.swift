@@ -38,6 +38,14 @@ enum Player: String, CaseIterable {
             """)
     }
 
+    /// The one to open when nothing plays.
+    static func toOffer(ignoring ignored: Set<Player>, isInstalled: (Player) -> Bool) -> Player {
+        let used = allCases.filter { !ignored.contains($0) }
+        return used.first(where: isInstalled) ?? used.first ?? .spotify
+    }
+
+    func isOnlyOne(ignoring ignored: Set<Player>) -> Bool { Set(Self.allCases).subtracting(ignored) == [self] }
+
     /// A denied or hanging player never hides one that answers.
     static func choose(from states: [Player: Spotify.State], lastUsed: Player?) -> Player? {
         func rank(_ player: Player) -> Int {

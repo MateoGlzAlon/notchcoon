@@ -95,9 +95,19 @@ Coonie is a small raccoon with a red tie. He lives in the top bar of the open pa
 ### Settings
 
 - **General:** open at login (on by default), the keys that open the panel, what the panel shows, the city of the weather, which website opens when you click it, and how many copied items to keep.
+- **Connections:** the calendars and the music apps that Notchcoon uses.
 - **Style:** eight presets, glass or solid background, colors (also taken from the album cover), fonts, size and shape.
 
-Changes are only a preview until you click **Save**. Closing the window, or clicking outside it, discards them.
+Changes are only a preview until you click **Save**. Closing the window, or clicking outside it, discards them. In **Connections**, clicking outside keeps it open, so you can go to System Settings and come back.
+
+### Calendars and music
+
+Open **Settings > Connections**.
+
+- **Apple Calendar:** click **Connect** and allow the access.
+- **Google, Outlook and others:** click **Add account…**, add the account in System Settings and turn on its calendars. They show up in Notchcoon too, which never sees your password.
+- **Which calendars count:** turn off the ones you do not want to see.
+- **Spotify and Apple Music:** click **Connect** and allow the control. Turn off the one you do not use. Other services, such as YouTube Music, do not let other apps control them.
 
 ### Weather websites
 

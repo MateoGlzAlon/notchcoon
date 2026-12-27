@@ -53,6 +53,20 @@ struct MeetingTests {
     }
 }
 
+struct CalendarAccountTests {
+    @Test(arguments: [
+        ([], ["home", "work"]), (["work"], ["home"]), (["removed"], ["home", "work"]), (["work", "removed"], ["home"]),
+        (["home", "work"], nil), (["home", "work", "removed"], nil),
+    ] as [(Set<String>, Set<String>?)])
+    func hiddenCalendarsAreNotRead(hidden: Set<String>, shown: Set<String>?) {
+        #expect(CalendarAccount.shown(["home", "work"], hidden: hidden) == shown)
+    }
+
+    @Test func withoutCalendarsNothingIsRead() {
+        #expect(CalendarAccount.shown([], hidden: []) == nil)
+    }
+}
+
 struct JoinLinkTests {
     private func find(_ notes: String) -> String? {
         JoinLink.find(url: nil, location: nil, notes: notes)?.absoluteString

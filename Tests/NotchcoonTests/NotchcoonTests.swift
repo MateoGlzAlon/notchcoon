@@ -139,6 +139,12 @@ struct PreferencesTests {
         first.showsTodos = false
         first.showsCoonie = false
         first.showsMeetings = false
+        var connectionChanges = 0
+        first.onCalendarsChange = { connectionChanges += 1 }
+        first.onPlayersChange = { connectionChanges += 1 }
+        first.hiddenCalendars = ["work"]
+        first.ignoredPlayers = [.music]
+        #expect(connectionChanges == 2)
         var shortcutChanges = 0
         first.onShortcutChange = { shortcutChanges += 1 }
         first.shortcut = .off

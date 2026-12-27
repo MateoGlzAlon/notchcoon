@@ -22,6 +22,28 @@ struct MusicTests {
         #expect(Player.choose(from: [.spotify: .denied, .music: .failed], lastUsed: .music) == .music)
     }
 
+    @Test func offersAPlayerInUse() {
+        #expect(Player.toOffer(ignoring: []) { _ in true } == .spotify)
+        #expect(Player.toOffer(ignoring: []) { $0 == .music } == .music)
+        #expect(Player.toOffer(ignoring: [.spotify]) { _ in true } == .music)
+        // Never the ignored one, even if it is the only one installed.
+        #expect(Player.toOffer(ignoring: [.music]) { $0 == .music } == .spotify)
+    }
+
+    @Test func knowsTheOnlyPlayerInUse() {
+        #expect(!Player.music.isOnlyOne(ignoring: []))
+        #expect(Player.music.isOnlyOne(ignoring: [.spotify]))
+        #expect(!Player.spotify.isOnlyOne(ignoring: [.spotify]))
+    }
+
+    @Test func readsThePermission() {
+        #expect(Spotify.Connection(permission: noErr) == .connected)
+        #expect(Spotify.Connection(permission: -1743) == .denied)
+        #expect(Spotify.Connection(permission: -1744) == .notAsked)
+        #expect(Spotify.Connection(permission: -600) == .notRunning)
+        #expect(Spotify.Connection(permission: -50) == nil)
+    }
+
     func answer(duration: NSAppleEventDescriptor, artist: NSAppleEventDescriptor = .init(string: "Artist")) -> NSAppleEventDescriptor {
         let list = NSAppleEventDescriptor.list()
         for item in [.init(boolean: true), .init(boolean: true), .init(double: 12.5), duration, .init(string: "Title"),

@@ -36,6 +36,10 @@ final class Preferences {
         var showsTodos = true
         var showsCoonie = true
         var showsMeetings = true
+        /// By identifier. The hidden ones and not the shown ones, so a new calendar appears by itself.
+        var hiddenCalendars: Set<String> = []
+        /// Never asked what they play.
+        var ignoredPlayers: Set<Player> = []
         var shortcut = Shortcut.controlOptionN
 
         /// All three columns need a wider panel.
@@ -51,6 +55,8 @@ final class Preferences {
         didSet {
             if preview.size != oldValue.size || preview.isWide != oldValue.isWide { onSizeChange() }
             if preview.weatherPlace != oldValue.weatherPlace { onPlaceChange() }
+            if preview.hiddenCalendars != oldValue.hiddenCalendars { onCalendarsChange() }
+            if preview.ignoredPlayers != oldValue.ignoredPlayers { onPlayersChange() }
             if preview.shortcut != oldValue.shortcut { onShortcutChange() }
         }
     }
@@ -58,6 +64,8 @@ final class Preferences {
     @ObservationIgnored var onSizeChange: () -> Void = {}
     @ObservationIgnored var onPlaceChange: () -> Void = {}
     @ObservationIgnored var onShortcutChange: () -> Void = {}
+    @ObservationIgnored var onCalendarsChange: () -> Void = {}
+    @ObservationIgnored var onPlayersChange: () -> Void = {}
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -82,6 +90,8 @@ final class Preferences {
         read("showsTodos", \.showsTodos)
         read("showsCoonie", \.showsCoonie)
         read("showsMeetings", \.showsMeetings)
+        values.hiddenCalendars = Set(defaults.stringArray(forKey: "hiddenCalendars") ?? [])
+        values.ignoredPlayers = Set((defaults.stringArray(forKey: "ignoredPlayers") ?? []).compactMap(Player.init))
         if let shortcut = defaults.string(forKey: "shortcut").flatMap(Shortcut.init) { values.shortcut = shortcut }
         if let limit = defaults.object(forKey: "historyLimit") as? Int { values.historyLimit = max(1, limit) }
         saved = values
@@ -115,6 +125,8 @@ final class Preferences {
         defaults.set(preview.showsTodos, forKey: "showsTodos")
         defaults.set(preview.showsCoonie, forKey: "showsCoonie")
         defaults.set(preview.showsMeetings, forKey: "showsMeetings")
+        defaults.set(preview.hiddenCalendars.sorted(), forKey: "hiddenCalendars")
+        defaults.set(preview.ignoredPlayers.map(\.rawValue).sorted(), forKey: "ignoredPlayers")
         defaults.set(preview.shortcut.rawValue, forKey: "shortcut")
         saved = preview
     }

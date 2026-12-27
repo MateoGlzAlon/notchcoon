@@ -145,6 +145,7 @@ macOS asks for each one when it is needed. All are in **System Settings > Privac
 - The weather comes from [Open-Meteo](https://open-meteo.com/), which gets your position rounded to about 1 km. Clicking the weather opens the website you chose with that same position.
 - When you search for a city in the settings, what you type is sent to Open-Meteo. With a city chosen, your own location is not used.
 - Apple's map service turns your position into the name of the city.
+- With Spotify, the album cover is downloaded from the address that Spotify gives.
 
 ## Known limits
 

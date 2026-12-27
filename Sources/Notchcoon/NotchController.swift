@@ -207,7 +207,7 @@ final class NotchController {
             if !isPressed { isWelcomingFiles = false }
             // The song bar can be dragged past the edge of the panel.
             let isDragging = shelf.isDragging || hasEntered && isPressed && !isWelcomingFiles
-            if settings.isVisible || clipboard.isSearching || keyboard.isTypingTime || isDragging || isInside {
+            if settings.isVisible || clipboard.isSearching || keyboard.typing != nil || isDragging || isInside {
                 hasEntered = true
                 misses = 0
             } else if hasEntered {
@@ -302,7 +302,7 @@ final class NotchController {
     /// Gives the keyboard back to the app in use.
     private func endTyping() {
         clipboard.endSearch()
-        keyboard.isTypingTime = false
+        keyboard.typing = nil
     }
 
     /// Without the mouse.

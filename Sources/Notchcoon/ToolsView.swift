@@ -15,18 +15,16 @@ struct TimerView: View {
                 HStack {
                     Text("Timer").font(.ui(13, .semibold))
                     Spacer()
-                    TimeField(keyboard: keyboard) { countdown.start(.seconds($0.timeIntervalSinceNow)) }
+                    if keyboard.typing == .any {
+                        TimeField(keyboard: keyboard, kind: .any) { countdown.start(.seconds($0.timeIntervalSinceNow)) }
+                    } else {
+                        Button("Exact time…") { keyboard.typing = .any }.buttonStyle(.bordered).buttonBorderShape(.capsule)
+                    }
                 }
                 .frame(height: sized(28))
                 HStack(spacing: 8) {
                     ForEach([5, 15, 25, 45], id: \.self) { minutes in
-                        Button { countdown.start(.seconds(minutes * 60)) } label: {
-                            Text("\(minutes) min").font(.ui(13, .medium))
-                                .frame(maxWidth: .infinity).padding(.vertical, sized(12))
-                                .background(.foreground.opacity(0.1), in: .rect(cornerRadius: 14, style: .continuous))
-                                .contentShape(.rect)
-                        }
-                        .buttonStyle(PressStyle())
+                        TileButton("\(minutes) min") { countdown.start(.seconds(minutes * 60)) }
                         .accessibilityLabel("Start a timer of \(minutes) minutes")
                     }
                 }
@@ -52,29 +50,45 @@ struct KeepAwakeView: View {
     let keyboard: Keyboard
 
     var body: some View {
-        VStack(spacing: sized(10)) {
-            Text("Keep awake").font(.ui(13, .semibold))
-            Picker("Keep awake", selection: Binding { keepAwake.mode } set: { if $0 != .exact { keepAwake.set($0) } }) {
-                Text("Off").tag(KeepAwake.Mode.off)
-                Text("15 min").tag(KeepAwake.Mode.minutes(15))
-                Text("30 min").tag(KeepAwake.Mode.minutes(30))
-                Text("1 hour").tag(KeepAwake.Mode.minutes(60))
-                Text("Always").tag(KeepAwake.Mode.always)
-                // Only there while it is on: it is chosen with the field below.
-                if keepAwake.mode == .exact { Text("Exact").tag(KeepAwake.Mode.exact) }
+        VStack(alignment: .leading, spacing: sized(8)) {
+            HStack(spacing: 10) {
+                Text("Keep awake").font(.ui(13, .semibold))
+                Spacer()
+                Text(keepAwake.end.map { "Awake until \(ClockText.time($0))" } ?? "The Mac sleeps as usual").font(.ui(10)).dimmed()
+                if keepAwake.mode != .off {
+                    Button("Turn off") { keepAwake.set(.off) }.buttonStyle(.bordered).buttonBorderShape(.capsule)
+                }
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
-            TimeField(keyboard: keyboard) { keepAwake.set(.exact, for: .seconds($0.timeIntervalSinceNow)) }
-                .frame(height: sized(28))
-            Text(status).font(.ui(10)).dimmed()
+            .frame(height: sized(26))
+            Group {
+                if keyboard.typing == .length {
+                    TimeField(keyboard: keyboard, kind: .length) { start(.custom, until: $0) }
+                } else {
+                    HStack(spacing: 8) {
+                        ForEach([15, 30, 45, 60], id: \.self) { minutes in
+                            TileButton(minutes == 60 ? "1 hour" : "\(minutes) min", isOn: keepAwake.mode == .minutes(minutes)) {
+                                keepAwake.set(.minutes(minutes))
+                            }
+                        }
+                        TileButton("Custom", isOn: keepAwake.mode == .custom) { keyboard.typing = .length }
+                    }
+                }
+            }
+            .frame(height: sized(42))
+            Group {
+                if keyboard.typing == .clock {
+                    TimeField(keyboard: keyboard, kind: .clock) { start(.until, until: $0) }
+                } else {
+                    TileButton("Until an exact time", isOn: keepAwake.mode == .until) { keyboard.typing = .clock }
+                }
+            }
+            .frame(height: sized(42))
         }
+        .padding(.horizontal, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var status: String {
-        if let end = keepAwake.end { return "The Mac stays awake until \(ClockText.time(end))" }
-        return keepAwake.mode == .off ? "The Mac sleeps as usual" : "The Mac stays awake until you turn this off"
+    private func start(_ mode: KeepAwake.Mode, until end: Date) {
+        keepAwake.set(mode, for: .seconds(end.timeIntervalSinceNow))
     }
 }

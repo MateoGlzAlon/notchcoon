@@ -15,6 +15,12 @@ struct ToolsTests {
                                 ("", nil), ("0", nil), ("soon", nil), ("25:00", nil), ("20:60", nil), ("13 pm", nil), ("-5", nil), ("99h", nil)] as [(String, Double?)] {
             #expect(seconds(text) == minutes.map { $0 * 60 }, "\(text)")
         }
+        // Only what each field asks for.
+        func hours(_ text: String, _ kind: ExactTime.Kind) -> Double? {
+            ExactTime.end(text, as: kind, from: now, calendar: calendar, hourCycle: .zeroToTwentyThree).map { $0.timeIntervalSince(now) / 3600 }
+        }
+        #expect(hours("3h", .length) == 3 && hours("18:30", .length) == nil)
+        #expect(hours("3h", .clock) == nil && hours("22:05", .clock) == 2 && hours("6", .clock).map { $0 > 9 } == true)
         // The next one on a 12-hour clock, not tomorrow morning's.
         let evening = seconds("8:45", .oneToTwelve)
         #expect(evening == 2400)
@@ -43,9 +49,9 @@ struct ToolsTests {
         #expect(keepAwake.mode == .minutes(15) && keepAwake.end != nil)
         while keepAwake.mode != .off { try await Task.sleep(for: .milliseconds(10)) }
         keepAwake.set(.minutes(15), for: .milliseconds(30))
-        keepAwake.set(.always)
+        keepAwake.set(.until, for: .seconds(60))
         try await Task.sleep(for: .milliseconds(80))
-        #expect(keepAwake.mode == .always && keepAwake.end == nil)
+        #expect(keepAwake.mode == .until && keepAwake.end != nil)
         keepAwake.set(.minutes(30))
         let left = try #require(keepAwake.end).timeIntervalSinceNow
         #expect(left > 1790 && left <= 1800)

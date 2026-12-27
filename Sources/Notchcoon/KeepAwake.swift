@@ -5,7 +5,7 @@ import Observation
 /// Stops the Mac and its screen from sleeping on their own. Closing the lid still puts it to sleep.
 @Observable
 final class KeepAwake {
-    enum Mode: Hashable { case off, minutes(Int), exact, always }
+    enum Mode: Hashable { case off, minutes(Int), custom, until }
 
     private(set) var mode = Mode.off
     /// When it turns itself off.
@@ -29,7 +29,7 @@ final class KeepAwake {
         mode = new
         var duration = length
         if duration == nil, case .minutes(let minutes) = new { duration = .seconds(minutes * 60) }
-        guard let duration else { return }
+        guard let duration, new != .off else { return }
         end = .now + duration / .seconds(1)
         task = Task {
             try? await Task.sleep(for: duration)

@@ -25,6 +25,29 @@ struct PressStyle: ButtonStyle {
     }
 }
 
+/// A big button that fills the width it is given.
+struct TileButton: View {
+    let title: String
+    let isOn: Bool
+    let action: () -> Void
+
+    init(_ title: String, isOn: Bool = false, action: @escaping () -> Void) {
+        (self.title, self.isOn, self.action) = (title, isOn, action)
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(title).font(.ui(13, isOn ? .bold : .medium)).lineLimit(1).minimumScaleFactor(0.8)
+                .foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.foreground))
+                .frame(maxWidth: .infinity).padding(.vertical, sized(12))
+                .background(isOn ? AnyShapeStyle(.tint.opacity(0.25)) : AnyShapeStyle(.foreground.opacity(0.1)), in: .rect(cornerRadius: 14, style: .continuous))
+                .contentShape(.rect)
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
 struct IconButton: View {
     let label: String
     let symbol: String

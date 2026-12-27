@@ -13,7 +13,7 @@ struct ClockView: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 5)
                         .background(.tint.opacity(0.22), in: .capsule)
-                    Text(ClockText.time(context.date)).font(.ui(36, .bold)).monospacedDigit()
+                    Text(ClockText.time(context.date, amPM: .omitted)).font(.ui(36, .bold)).monospacedDigit()
                         .foregroundStyle(.tint)
                     if let nextMeeting, nextMeeting.isNear(at: context.date), let countdown = nextMeeting.countdown(at: context.date) {
                         HStack(spacing: 3) {
@@ -46,9 +46,11 @@ nonisolated enum ClockText {
         return date.formatted(style)
     }
 
-    static func time(_ date: Date, hourCycle: Locale.HourCycle = Locale.current.hourCycle, timeZone: TimeZone = .current) -> String {
+    /// `amPM` only shows on a 12-hour clock.
+    static func time(_ date: Date, amPM: Date.FormatStyle.Symbol.Hour.AMPMStyle = .abbreviated,
+                     hourCycle: Locale.HourCycle = Locale.current.hourCycle, timeZone: TimeZone = .current) -> String {
         let style = Date.FormatStyle(locale: locale(hourCycle), timeZone: timeZone)
-        return date.formatted(style.hour(.defaultDigits(amPM: .omitted)).minute())
+        return date.formatted(style.hour(.defaultDigits(amPM: amPM)).minute())
     }
 
     static func locale(_ hourCycle: Locale.HourCycle = Locale.current.hourCycle) -> Locale {

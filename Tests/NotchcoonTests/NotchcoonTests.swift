@@ -306,7 +306,8 @@ struct ClockTests {
         let zone = try #require(TimeZone(identifier: "Europe/Madrid"))
         let evening = Date(timeIntervalSince1970: 1_798_311_900)  // 2026-12-26 20:05 in Madrid
         #expect(ClockText.time(evening, hourCycle: .zeroToTwentyThree, timeZone: zone) == "20:05")
-        #expect(ClockText.time(evening, hourCycle: .oneToTwelve, timeZone: zone) == "8:05")
+        #expect(ClockText.time(evening, hourCycle: .oneToTwelve, timeZone: zone) == "8:05\u{202F}pm")
+        #expect(ClockText.time(evening, amPM: .omitted, hourCycle: .oneToTwelve, timeZone: zone) == "8:05")
         #expect(ClockText.date(evening, timeZone: zone) == "Sat 26 Dec")
         #expect(ClockText.time(evening - 11 * 3600, hourCycle: .zeroToTwentyThree, timeZone: zone) == "09:05")
     }

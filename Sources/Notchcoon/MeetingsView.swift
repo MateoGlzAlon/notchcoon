@@ -16,7 +16,7 @@ struct MeetingsView: View {
                 Notice(text: "No more meetings today")
             case .allowed:
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Meetings today").font(.ui(13, .semibold))
+                    Text("Next meetings").font(.ui(13, .semibold))
                         .padding(.horizontal, 6)
                         .frame(height: 22)
                     TimelineView(.everyMinute) { context in

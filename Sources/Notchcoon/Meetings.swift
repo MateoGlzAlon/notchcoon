@@ -44,6 +44,12 @@ nonisolated struct CalendarEvent {
     var isCancelled = false
     var isDeclined = false
 
+    /// The rest of the day, and always the next hour: a meeting just after midnight is near too.
+    static func windowEnd(from now: Date, calendar: Calendar = .current) -> Date {
+        let nextHour = now + 60 * 60
+        return calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)).map { max($0, nextHour) } ?? nextHour
+    }
+
     static func upcoming(_ events: [CalendarEvent], at date: Date) -> [Meeting] {
         events
             .filter { !$0.isAllDay && !$0.isCancelled && !$0.isDeclined && $0.meeting.countdown(at: date) != nil }
@@ -120,7 +126,7 @@ nonisolated enum JoinLink {
     }
 }
 
-/// The rest of today's meetings.
+/// The rest of today's meetings, and the ones in the next hour.
 @Observable
 final class Meetings {
     enum Access { case notAsked, denied, allowed }
@@ -205,13 +211,11 @@ private actor CalendarReader {
 
     func today(hidden: Set<String>) -> [Meeting] {
         let now = Date.now
-        guard !Task.isCancelled,
-              let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: now))
-        else { return [] }
+        guard !Task.isCancelled else { return [] }
         let calendars = store.calendars(for: .event)
         guard let shown = CalendarAccount.shown(calendars.map(\.calendarIdentifier), hidden: hidden) else { return [] }
         let events = store.events(matching: store.predicateForEvents(
-            withStart: now, end: tomorrow, calendars: calendars.filter { shown.contains($0.calendarIdentifier) }))
+            withStart: now, end: CalendarEvent.windowEnd(from: now), calendars: calendars.filter { shown.contains($0.calendarIdentifier) }))
         return CalendarEvent.upcoming(events.map(CalendarEvent.init), at: now)
     }
 }

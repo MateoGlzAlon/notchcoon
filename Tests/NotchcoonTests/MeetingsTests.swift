@@ -37,6 +37,14 @@ struct MeetingTests {
         #expect(Meeting.next([], at: now) == nil)
     }
 
+    @Test func readsTheNextHourAcrossMidnight() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Europe/Madrid"))
+        let midnight = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 16)))
+        #expect(CalendarEvent.windowEnd(from: midnight - 600, calendar: calendar) == midnight + 3000)
+        #expect(CalendarEvent.windowEnd(from: midnight - 7200, calendar: calendar) == midnight)
+    }
+
     @Test func onlyMeetingsStillToAttendSortedByStart() {
         let events = [
             CalendarEvent(meeting: meeting("Later", from: 600, to: 900)),

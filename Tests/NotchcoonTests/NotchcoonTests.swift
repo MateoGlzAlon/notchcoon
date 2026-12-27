@@ -313,6 +313,23 @@ struct ClockTests {
     }
 }
 
+struct OldIdentifierTests {
+    @Test func movesTheOldSettingsOnce() throws {
+        let suite = "notchcoon-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set("large", forKey: "size")
+        defaults.moveIn(["size": "small", "historyLimit": 50, "loginItemWasSetUp": true])
+        #expect(defaults.string(forKey: "size") == "large")
+        #expect(defaults.integer(forKey: "historyLimit") == 50)
+        #expect(defaults.object(forKey: "loginItemWasSetUp") == nil)
+        // Removed later, it must not come back.
+        defaults.removeObject(forKey: "historyLimit")
+        defaults.moveIn(["historyLimit": 50])
+        #expect(defaults.object(forKey: "historyLimit") == nil)
+    }
+}
+
 struct LoginItemTests {
     @Test func isTurnedOnOnlyOnce() throws {
         let suite = "notchcoon-tests-\(UUID().uuidString)"

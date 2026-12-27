@@ -5,6 +5,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let controller = NotchController()
 
     static func main() {
+        // Before anything reads the settings.
+        UserDefaults.standard.moveIn(UserDefaults.standard.persistentDomain(forName: "dev.notchy.app") ?? [:])
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate
@@ -38,4 +40,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) { controller.clipboard.clearPastedPassword() }
+}
+
+extension UserDefaults {
+    /// Version 0.1.0 had another identifier, and macOS keeps the settings and the to-dos by identifier. Only once, and what is already here wins.
+    func moveIn(_ old: [String: Any]) {
+        guard !bool(forKey: "movedFromNotchy") else { return }
+        // To open at login belongs to the identifier too, so it has to be set up again.
+        for (key, value) in old where key != "loginItemWasSetUp" && object(forKey: key) == nil { set(value, forKey: key) }
+        set(true, forKey: "movedFromNotchy")
+    }
 }

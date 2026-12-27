@@ -22,6 +22,7 @@ struct NotchView: View {
                     case .shelf: ShelfView(shelf: controller.shelf)
                     case .meetings: MeetingsView(meetings: controller.meetings)
                     case .timer: TimerView(countdown: controller.countdown, keyboard: controller.keyboard)
+                    case .todos: TodosView(todos: controller.todos)
                     case .metrics: MetricsView(metrics: controller.metrics)
                     case .keepAwake: KeepAwakeView(keepAwake: controller.keepAwake, keyboard: controller.keyboard)
                     }
@@ -120,6 +121,9 @@ struct NotchView: View {
                     CoonieView(notchWidth: layout.notch.width).padding(.horizontal, 4)
                 } else {
                     Spacer()
+                }
+                if Preferences.shared.showsTodos {
+                    IconButton("To-dos", symbol: "checklist", size: 13) { controller.toggle(.todos) }
                 }
                 if Preferences.shared.showsKeepAwake {
                     IconButton("Keep awake", symbol: controller.keepAwake.mode == .off ? "cup.and.saucer" : "cup.and.saucer.fill",

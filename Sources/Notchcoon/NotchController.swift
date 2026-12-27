@@ -17,8 +17,14 @@ private final class NotchPanel: NSPanel {
             }
         }
     }
+    var onBecomeKey: () -> Void = {}
     var onResignKey: () -> Void = {}
     override var canBecomeKey: Bool { usesKeyboard }
+
+    override func becomeKey() {
+        super.becomeKey()
+        onBecomeKey()
+    }
 
     override func resignKey() {
         super.resignKey()
@@ -58,7 +64,7 @@ private final class NotchHostingView: NSHostingView<NotchView> {
 }
 
 /// The card that hangs below the open panel, one at a time.
-enum Drawer { case clipboard, timer, keepAwake, shelf, metrics, meetings }
+enum Drawer { case clipboard, timer, keepAwake, shelf, metrics, todos, meetings }
 
 @Observable
 final class NotchController {
@@ -69,6 +75,7 @@ final class NotchController {
     let keepAwake = KeepAwake()
     let keyboard = Keyboard()
     let metrics = Metrics()
+    let todos = Todos()
     let shelf = Shelf()
     let meetings = Meetings()
     private(set) var isOpen = false
@@ -80,6 +87,7 @@ final class NotchController {
         case .timer: Preferences.shared.showsTimer ? drawer : nil
         case .keepAwake: Preferences.shared.showsKeepAwake ? drawer : nil
         case .shelf: Preferences.shared.showsShelf ? drawer : nil
+        case .todos: Preferences.shared.showsTodos ? drawer : nil
         case .metrics: Preferences.shared.showsMetrics ? drawer : nil
         // Opened from the clock.
         case .meetings: Preferences.shared.showsMeetings && Preferences.shared.showsClock ? drawer : nil
@@ -105,6 +113,7 @@ final class NotchController {
         meetings.start()
         clipboard.onSearchChange = { [weak self] in self?.panel?.usesKeyboard = $0 }
         keyboard.onChange = { [weak self] in self?.panel?.usesKeyboard = $0 }
+        todos.onFormChange = { [weak self] in self?.panel?.usesKeyboard = $0 }
         countdown.onChange = { [weak self] in self?.countdownChanged() }
         hotKey.use(Preferences.shared.shortcut)
         Preferences.shared.onShortcutChange = { [weak self] in self?.hotKey.use(Preferences.shared.shortcut) }
@@ -151,7 +160,8 @@ final class NotchController {
         panel.canHide = false
         panel.isReleasedWhenClosed = false
         // Clicking in another app ends the typing, and then the panel can close.
-        panel.onResignKey = { [weak self] in self?.endTyping() }
+        panel.onResignKey = { [weak self] in self?.lostKeyboard() }
+        panel.onBecomeKey = { [weak self] in self.map { $0.todos.isTyping = $0.todos.isFormShown } }
         let view = NotchHostingView(rootView: NotchView(controller: self, layout: layout))
         view.sizingOptions = []
         view.safeAreaRegions = []
@@ -209,7 +219,7 @@ final class NotchController {
             if !isPressed { isWelcomingFiles = false }
             // The song bar can be dragged past the edge of the panel.
             let isDragging = shelf.isDragging || hasEntered && isPressed && !isWelcomingFiles
-            if settings.isVisible || clipboard.isSearching || keyboard.typing != nil || isDragging || isInside {
+            if settings.isVisible || clipboard.isSearching || keyboard.typing != nil || todos.isTyping || isDragging || isInside {
                 hasEntered = true
                 misses = 0
             } else if hasEntered {
@@ -303,8 +313,15 @@ final class NotchController {
 
     /// Gives the keyboard back to the app in use.
     private func endTyping() {
+        lostKeyboard()
+        todos.isFormShown = false
+    }
+
+    /// The form of the to-dos stays: a click in it takes the keyboard again, for example after copying something elsewhere.
+    private func lostKeyboard() {
         clipboard.endSearch()
         keyboard.typing = nil
+        todos.isTyping = false
     }
 
     /// Without the mouse.

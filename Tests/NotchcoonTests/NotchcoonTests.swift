@@ -136,6 +136,7 @@ struct PreferencesTests {
         first.showsKeepAwake = false
         first.showsShelf = false
         first.showsMetrics = false
+        first.showsTodos = false
         first.showsCoonie = false
         first.showsMeetings = false
         var shortcutChanges = 0
@@ -186,8 +187,8 @@ struct PreferencesTests {
                 screen: CGRect(x: 0, y: 0, width: 1710, height: 1107), topInset: 33.5,
                 left: CGRect(x: 0, y: 1073.5, width: side, height: 33.5),
                 right: CGRect(x: side + notch, y: 1073.5, width: side, height: 33.5), scale: size.scale))
-            // Room for four 28 pt buttons and their margins on each side of the notch.
-            #expect((layout.expanded.width - layout.notch.width) / 2 > 132)
+            // Room for four 28 pt buttons, their margins and Coonie on each side of the notch.
+            #expect((layout.expanded.width - layout.notch.width) / 2 > 168)
         }
     }
 }

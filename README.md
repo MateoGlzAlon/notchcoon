@@ -59,6 +59,7 @@ To update it, run `make update`. It closes Notchcoon, so the clipboard history i
 | Start a timer | Click the timer icon, then a length. **Custom** takes any length (`25`, `1h 20m`, `90s`), and **Until an exact time** takes the hour it ends (`17:45`) |
 | Stop the Mac from sleeping | Click the cup, then **15 min**, **30 min**, **45 min** or **1 hour**. **Custom** takes any length (`3h`, `47`), and **Until an exact time** takes the hour it ends (`18:30`) |
 | See how busy the Mac is | Click the gauge: CPU, GPU, memory, disk, network and battery. Click one for its chart and more details, like the apps that use the most CPU or memory |
+| Write down what you have to do | Click the checklist, then **+** |
 | Keep files at hand | Drag them onto the notch |
 | See the full forecast | Click the weather |
 | Change the settings | Click the gear |
@@ -78,6 +79,14 @@ To update it, run `make update`. It closes Notchcoon, so the clipboard history i
 ### Files
 
 Drag files onto the notch and they stay in the **Files** card. Drag them out later into any app, one by one or all at once. Notchcoon only remembers where they are: it never moves, changes or deletes them, and the list is gone when you quit.
+
+### To-dos
+
+1. Click the checklist icon, at the top right of the panel, and then **+**.
+2. Type what to do. The description and the date are optional.
+3. Press Return to save, or Escape to cancel.
+
+Click a to-do to edit it, its circle to mark it as done, and the **✕** to delete it. What is due sooner comes first. The list is saved on your Mac and stays when you quit.
 
 ### Coonie
 

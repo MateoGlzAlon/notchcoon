@@ -138,7 +138,7 @@ macOS asks for each one when it is needed. All are in **System Settings > Privac
 ## Privacy
 
 - The clipboard history is kept in memory only. It is never written to disk, and it is gone when you quit.
-- Items that password managers mark as secret are not kept.
+- Passwords copied from a password manager show as asterisks, and the search does not find them. They stay in the list like any other item, even if the manager clears the clipboard. Apps that do not mark what you copy as a password show it as normal text.
 - Your meetings are read on your Mac and never sent anywhere. **Join** only appears for links of known video call services.
 - The weather comes from [Open-Meteo](https://open-meteo.com/), which gets your position rounded to about 1 km. Clicking the weather opens the website you chose with that same position.
 - When you search for a city in the settings, what you type is sent to Open-Meteo. With a city chosen, your own location is not used.

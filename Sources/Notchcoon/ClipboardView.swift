@@ -104,6 +104,9 @@ private struct ClipboardRow: View {
 
     var body: some View {
         switch item.content {
+        case .text where item.isSecret:
+            // Always as many, so not even the length shows.
+            Text(verbatim: "**********").font(.ui(12)).accessibilityLabel("Password")
         case .text(let text):
             Text(text.prefix(200).split(whereSeparator: \.isNewline).joined(separator: " "))
                 .font(.ui(12))

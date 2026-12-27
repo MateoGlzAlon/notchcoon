@@ -14,7 +14,7 @@ struct ToolsTests {
                                 ("", nil), ("00:00:00", nil), ("soon", nil), ("99:00:00", nil)] as [(String, Double?)] {
             #expect(seconds(text, .length) == minutes.map { $0 * 60 }, "\(text)")
         }
-        for (text, minutes) in [("20:45", 40), ("8:45 pm", 40), ("9pm", 55), ("20.45", 40), ("07:05", 660), ("7 am", 655), ("20:05", 1440),
+        for (text, minutes) in [("20:45", 40), ("8:45 pm", 40), ("9pm", 55), ("20.45", 40), ("2045", 40), ("845pm", 40), ("705", 660), ("2060", nil), ("07:05", 660), ("7 am", 655), ("20:05", 1440),
                                 ("", nil), ("soon", nil), ("25", nil), ("25:00", nil), ("20:60", nil), ("13 pm", nil), ("-5", nil)] as [(String, Double?)] {
             #expect(seconds(text, .clock) == minutes.map { $0 * 60 }, "\(text)")
         }

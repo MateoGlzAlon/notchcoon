@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Reads what is typed as an exact time: a length ("00:05:00") or the time of a clock ("17:45", "5:45 pm").
+/// Reads what is typed as an exact time: a length ("00:05:00") or the time of a clock ("17:45", "1745", "5:45 pm").
 nonisolated enum ExactTime {
     enum Kind {
         case length, clock
@@ -8,7 +8,14 @@ nonisolated enum ExactTime {
         var example: String {
             switch self {
             case .length: "__:__:__"
-            case .clock: "18:30"
+            case .clock: "__:__"
+            }
+        }
+
+        var hint: String {
+            switch self {
+            case .length: "Type 500 for 5 minutes"
+            case .clock: "Type 1745 or 5:45 pm"
             }
         }
     }
@@ -40,7 +47,7 @@ nonisolated enum ExactTime {
 
     /// The next time a clock shows it, today or tomorrow.
     private static func clock(_ text: String, from now: Date, calendar: Calendar, hourCycle: Locale.HourCycle) -> Date? {
-        guard let match = text.wholeMatch(of: #/(\d{1,2})(?:[:.](\d{2}))?\s*(?:([ap])\.?m?\.?)?/#),
+        guard let match = text.wholeMatch(of: #/(\d{1,2})(?:[:.]?(\d{2}))?\s*(?:([ap])\.?m?\.?)?/#),
               let hour = Int(match.1), let minute = Int(match.2 ?? "0"), minute < 60 else { return nil }
         let hours: [Int]
         if let half = match.3 {
@@ -68,31 +75,19 @@ struct TimeField: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let end = ExactTime.end(keyboard.time, as: kind, from: context.date)
-            if kind == .length {
-                VStack(spacing: sized(8)) {
-                    field.multilineTextAlignment(.center)
-                        // macOS does not center the prompt of a field.
-                        .overlay { if keyboard.time.isEmpty { Text(kind.example).dimmed().allowsHitTesting(false).accessibilityHidden(true) } }
-                        .font(.ui(64, .bold)).foregroundStyle(.tint)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(.foreground.opacity(0.1), in: .rect(cornerRadius: 14, style: .continuous))
-                    HStack(spacing: 8) {
-                        ending(end)
-                        Spacer()
-                        Button("Cancel") { keyboard.typing = nil }.buttonStyle(.bordered).buttonBorderShape(.capsule)
-                        startButton(end)
-                    }
-                    .frame(height: sized(26))
-                }
-            } else {
+            VStack(spacing: sized(8)) {
+                field.multilineTextAlignment(.center)
+                    // macOS does not center the prompt of a field.
+                    .overlay { if keyboard.time.isEmpty { Text(kind.example).dimmed().allowsHitTesting(false).accessibilityHidden(true) } }
+                    .timeDisplay()
                 HStack(spacing: 8) {
-                    ending(end)
-                    field.font(.ui(12))
-                        .padding(.horizontal, 10).padding(.vertical, 5)
-                        .background(.foreground.opacity(0.1), in: .capsule)
-                        .frame(width: sized(150))
-                    startButton(end)
+                    Text(keyboard.time.isEmpty ? kind.hint : end.map { "Ends at \(ClockText.time($0))" } ?? "Not a time").font(.ui(11)).dimmed()
+                    Spacer()
+                    Button("Cancel") { keyboard.typing = nil }
+                    Button("Start", action: start).disabled(end == nil)
                 }
+                .buttonStyle(.bordered).buttonBorderShape(.capsule)
+                .frame(height: sized(26))
             }
         }
         .onAppear { isFocused = true }
@@ -102,23 +97,12 @@ struct TimeField: View {
     }
 
     private var field: some View {
-        TextField(kind == .length ? "Hours, minutes and seconds" : "Exact time", text: $keyboard.time, prompt: Text(kind == .length ? "" : kind.example).foregroundStyle(.foreground.opacity(Style.dimmedOpacity)))
+        TextField(kind == .length ? "Hours, minutes and seconds" : "Exact time", text: $keyboard.time, prompt: Text(""))
             .textFieldStyle(.plain)
-            .monospacedDigit()
             .focused($isFocused)
             .onChange(of: keyboard.time) { if kind == .length { keyboard.time = ExactTime.masked(keyboard.time) } }
             .onSubmit(start)
             .onExitCommand { keyboard.typing = nil }
-    }
-
-    @ViewBuilder private func ending(_ end: Date?) -> some View {
-        if !keyboard.time.isEmpty {
-            Text(end.map { "Ends at \(ClockText.time($0))" } ?? "Not a time").font(.ui(10)).dimmed().lineLimit(1).fixedSize()
-        }
-    }
-
-    private func startButton(_ end: Date?) -> some View {
-        Button("Start", action: start).buttonStyle(.bordered).buttonBorderShape(.capsule).disabled(end == nil)
     }
 
     private func start() {

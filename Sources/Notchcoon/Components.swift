@@ -53,10 +53,14 @@ struct IconButton: View {
     let symbol: String
     let size: CGFloat
     let area: CGFloat
+    /// What it opens is on screen.
+    let isOn: Bool
     let action: () -> Void
+    // Not `@State`: its macro does not come with the command line tools.
+    private let hovered = State(initialValue: false)
 
-    init(_ label: String, symbol: String, size: CGFloat = 12, area: CGFloat = 28, action: @escaping () -> Void) {
-        (self.label, self.symbol, self.size, self.area, self.action) = (label, symbol, size, area, action)
+    init(_ label: String, symbol: String, size: CGFloat = 12, area: CGFloat = 28, isOn: Bool = false, action: @escaping () -> Void) {
+        (self.label, self.symbol, self.size, self.area, self.isOn, self.action) = (label, symbol, size, area, isOn, action)
     }
 
     var body: some View {
@@ -64,11 +68,46 @@ struct IconButton: View {
             Image(systemName: symbol)
                 .font(.system(size: size))
                 .frame(width: area, height: area)
+                .background(.foreground.opacity(isOn ? 0.18 : hovered.wrappedValue ? 0.1 : 0), in: .rect(cornerRadius: 8, style: .continuous))
                 .contentShape(.rect)
         }
         .buttonStyle(PressStyle())
+        .onHover { hovered.wrappedValue = $0 }
         .accessibilityLabel(label)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
         .help(label)
+    }
+}
+
+/// Quitting loses the clipboard history and the timer, so a single click next to the settings is not enough.
+struct QuitButton: View {
+    // Not `@State`: its macro does not come with the command line tools.
+    private let asking = State(initialValue: false)
+
+    var body: some View {
+        if asking.wrappedValue {
+            Button { NSApp.terminate(nil) } label: {
+                Text("Quit?").font(.system(size: 10, weight: .bold)).fixedSize().frame(width: 28, height: 28).contentShape(.rect)
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel("Click again to quit Notchcoon")
+            .help("Click again to quit Notchcoon")
+            .task {
+                try? await Task.sleep(for: .seconds(3))
+                asking.wrappedValue = false
+            }
+        } else {
+            IconButton("Quit Notchcoon", symbol: "power") { asking.wrappedValue = true }
+        }
+    }
+}
+
+extension View {
+    /// The big digits of the timer, filling the card.
+    func timeDisplay() -> some View {
+        font(.ui(64, .bold)).monospacedDigit().foregroundStyle(.tint).lineLimit(1).minimumScaleFactor(0.5)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(.foreground.opacity(0.1), in: .rect(cornerRadius: 14, style: .continuous))
     }
 }
 
@@ -79,7 +118,7 @@ struct Notice: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Text(text).font(.ui(10)).dimmed().multilineTextAlignment(.center)
+            Text(text).font(.ui(11)).dimmed().multilineTextAlignment(.center)
             if let action { Button(action.label, action: action.run).buttonStyle(.bordered).buttonBorderShape(.capsule) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

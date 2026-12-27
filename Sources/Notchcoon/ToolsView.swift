@@ -18,17 +18,22 @@ struct TimerView: View {
                     .accessibilityLabel("Start a timer")
             }
         case .running(let range):
-            HStack {
-                Text(timerInterval: range, countsDown: true).font(.ui(36, .bold)).monospacedDigit().foregroundStyle(.tint)
-                Spacer()
-                Button("Cancel", action: countdown.stop).buttonStyle(.bordered).buttonBorderShape(.capsule)
-            }
+            display(Text(timerInterval: range, countsDown: true), note: "Ends at \(ClockText.time(range.upperBound))", button: "Cancel")
         case .finished:
+            display(Text("Time’s up"), button: "OK")
+        }
+    }
+
+    private func display(_ text: Text, note: String = "", button: String) -> some View {
+        VStack(alignment: .leading, spacing: sized(8)) {
+            Text("Timer").font(.ui(13, .semibold)).frame(height: sized(26))
+            text.multilineTextAlignment(.center).timeDisplay()
             HStack {
-                Text("Time’s up").font(.ui(28, .bold)).foregroundStyle(.tint)
+                Text(note).font(.ui(11)).dimmed()
                 Spacer()
-                Button("OK", action: countdown.stop).buttonStyle(.bordered).buttonBorderShape(.capsule)
+                Button(button, action: countdown.stop).buttonStyle(.bordered).buttonBorderShape(.capsule)
             }
+            .frame(height: sized(26))
         }
     }
 }
@@ -64,10 +69,10 @@ private struct TimeTiles: View {
     let action: (KeepAwake.Mode, Duration) -> Void
 
     var body: some View {
-        if keyboard.typing == .length {
-            TimeField(keyboard: keyboard, kind: .length) { start(.custom, until: $0) }
-        } else {
-            tiles
+        switch keyboard.typing {
+        case .length: TimeField(keyboard: keyboard, kind: .length) { start(.custom, until: $0) }
+        case .clock: TimeField(keyboard: keyboard, kind: .clock) { start(.until, until: $0) }
+        case nil: tiles
         }
     }
 
@@ -82,14 +87,8 @@ private struct TimeTiles: View {
                 TileButton("Custom", isOn: mode == .custom) { keyboard.typing = .length }
             }
             .frame(height: sized(42))
-            Group {
-                if keyboard.typing == .clock {
-                    TimeField(keyboard: keyboard, kind: .clock) { start(.until, until: $0) }
-                } else {
-                    TileButton("Until an exact time", isOn: mode == .until) { keyboard.typing = .clock }
-                }
-            }
-            .frame(height: sized(42))
+            TileButton("Until an exact time", isOn: mode == .until) { keyboard.typing = .clock }
+                .frame(height: sized(42))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

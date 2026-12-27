@@ -101,7 +101,8 @@ private struct MetricDetailView: View {
 
     private func column(_ facts: [MetricDetails.Fact]) -> some View {
         VStack(spacing: sized(4)) {
-            ForEach(facts, id: \.name) { fact in
+            // Not by name: a connection can have two addresses.
+            ForEach(facts, id: \.self) { fact in
                 HStack(spacing: 8) {
                     Text(fact.name).dimmed()
                     Spacer(minLength: 0)

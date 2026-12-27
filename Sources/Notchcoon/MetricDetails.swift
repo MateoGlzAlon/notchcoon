@@ -5,7 +5,7 @@ import SystemConfiguration
 
 /// What a metric tells when it is clicked.
 nonisolated struct MetricDetails: Equatable {
-    struct Fact: Equatable { let name, value: String }
+    struct Fact: Hashable { let name, value: String }
     var facts: [Fact] = []
     /// The apps that use the most of it.
     var apps: [Fact] = []

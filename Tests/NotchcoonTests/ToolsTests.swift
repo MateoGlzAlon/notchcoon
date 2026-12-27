@@ -55,7 +55,7 @@ struct ToolsTests {
         keepAwake.set(.until, for: .seconds(60))
         try await Task.sleep(for: .milliseconds(80))
         #expect(keepAwake.mode == .until && keepAwake.end != nil)
-        keepAwake.set(.minutes(30))
+        keepAwake.set(.minutes(30), for: .seconds(1800))
         let left = try #require(keepAwake.end).timeIntervalSinceNow
         #expect(left > 1790 && left <= 1800)
         keepAwake.set(.off)

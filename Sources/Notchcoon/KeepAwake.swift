@@ -27,12 +27,10 @@ final class KeepAwake {
             guard result == kIOReturnSuccess else { return mode = .off }
         }
         mode = new
-        var duration = length
-        if duration == nil, case .minutes(let minutes) = new { duration = .seconds(minutes * 60) }
-        guard let duration, new != .off else { return }
-        end = .now + duration / .seconds(1)
+        guard let length, new != .off else { return }
+        end = .now + length / .seconds(1)
         task = Task {
-            try? await Task.sleep(for: duration)
+            try? await Task.sleep(for: length)
             if !Task.isCancelled { set(.off) }
         }
     }

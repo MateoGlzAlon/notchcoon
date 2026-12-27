@@ -80,6 +80,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         window.makeKeyAndOrderFront(nil)
     }
 
+    /// Access may have been given in System Settings.
+    func windowDidBecomeKey(_ notification: Notification) { meetings.refresh() }
+
     /// Clicking anywhere else closes it, except in Connections, and the notch folds with it.
     func windowDidResignKey(_ notification: Notification) { if !isConnecting { window?.close() } }
 

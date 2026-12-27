@@ -174,3 +174,7 @@ By default, another program on your Mac could sign itself as Notchcoon and use i
 
 - macOS asks for your password each time Notchcoon is built. Click **Allow**, not **Always Allow**: that would let any program sign as Notchcoon again.
 - Notchcoon loses its permissions once, and macOS asks for them again.
+
+## License
+
+[MIT](LICENSE), except for the album cover in the pictures, which has [its own license](https://creativecommons.org/licenses/by-nc-sa/3.0/us/).

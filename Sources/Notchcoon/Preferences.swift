@@ -46,6 +46,14 @@ final class Preferences {
         var isWide: Bool { showsMusic && showsWeather && showsClock }
     }
 
+    /// Every on/off setting, with the key it is saved under.
+    private static let switches: [(key: String, path: WritableKeyPath<Values, Bool>)] = [
+        ("showsMusic", \.showsMusic), ("showsNowPlaying", \.showsNowPlaying), ("showsWeather", \.showsWeather),
+        ("showsClock", \.showsClock), ("savesClipboard", \.savesClipboard), ("showsTimer", \.showsTimer),
+        ("showsKeepAwake", \.showsKeepAwake), ("showsShelf", \.showsShelf), ("showsMetrics", \.showsMetrics),
+        ("showsTodos", \.showsTodos), ("showsCoonie", \.showsCoonie), ("showsMeetings", \.showsMeetings),
+    ]
+
     static let shared = Preferences()
 
     /// What was last saved. Anything that deletes data must follow this, never the preview.
@@ -71,25 +79,13 @@ final class Preferences {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         var values = Values()
-        func read(_ key: String, _ path: WritableKeyPath<Values, Bool>) {
+        for (key, path) in Self.switches {
             if let value = defaults.object(forKey: key) as? Bool { values[keyPath: path] = value }
         }
         if let size = defaults.string(forKey: "size").flatMap(Size.init) { values.size = size }
         if let site = defaults.string(forKey: "weatherSite").flatMap(WeatherSite.init) { values.weatherSite = site }
         values.weatherPlace = defaults.data(forKey: "weatherPlace").flatMap { try? JSONDecoder().decode(Place.self, from: $0) }
         if let style = defaults.data(forKey: "style").flatMap(Style.init(saved:)) { values.style = style }
-        read("showsMusic", \.showsMusic)
-        read("showsNowPlaying", \.showsNowPlaying)
-        read("showsWeather", \.showsWeather)
-        read("showsClock", \.showsClock)
-        read("savesClipboard", \.savesClipboard)
-        read("showsTimer", \.showsTimer)
-        read("showsKeepAwake", \.showsKeepAwake)
-        read("showsShelf", \.showsShelf)
-        read("showsMetrics", \.showsMetrics)
-        read("showsTodos", \.showsTodos)
-        read("showsCoonie", \.showsCoonie)
-        read("showsMeetings", \.showsMeetings)
         values.hiddenCalendars = Set(defaults.stringArray(forKey: "hiddenCalendars") ?? [])
         values.ignoredPlayers = Set((defaults.stringArray(forKey: "ignoredPlayers") ?? []).compactMap(Player.init))
         if let shortcut = defaults.string(forKey: "shortcut").flatMap(Shortcut.init) { values.shortcut = shortcut }
@@ -108,23 +104,12 @@ final class Preferences {
     var hasChanges: Bool { preview != saved }
 
     func save() {
+        for (key, path) in Self.switches { defaults.set(preview[keyPath: path], forKey: key) }
         defaults.set(preview.size.rawValue, forKey: "size")
         defaults.set(try? JSONEncoder().encode(preview.style), forKey: "style")
-        defaults.set(preview.showsMusic, forKey: "showsMusic")
-        defaults.set(preview.showsNowPlaying, forKey: "showsNowPlaying")
-        defaults.set(preview.showsWeather, forKey: "showsWeather")
-        defaults.set(preview.showsClock, forKey: "showsClock")
         defaults.set(preview.weatherSite.rawValue, forKey: "weatherSite")
         defaults.set(preview.weatherPlace.flatMap { try? JSONEncoder().encode($0) }, forKey: "weatherPlace")
-        defaults.set(preview.savesClipboard, forKey: "savesClipboard")
         defaults.set(preview.historyLimit, forKey: "historyLimit")
-        defaults.set(preview.showsTimer, forKey: "showsTimer")
-        defaults.set(preview.showsKeepAwake, forKey: "showsKeepAwake")
-        defaults.set(preview.showsShelf, forKey: "showsShelf")
-        defaults.set(preview.showsMetrics, forKey: "showsMetrics")
-        defaults.set(preview.showsTodos, forKey: "showsTodos")
-        defaults.set(preview.showsCoonie, forKey: "showsCoonie")
-        defaults.set(preview.showsMeetings, forKey: "showsMeetings")
         defaults.set(preview.hiddenCalendars.sorted(), forKey: "hiddenCalendars")
         defaults.set(preview.ignoredPlayers.map(\.rawValue).sorted(), forKey: "ignoredPlayers")
         defaults.set(preview.shortcut.rawValue, forKey: "shortcut")

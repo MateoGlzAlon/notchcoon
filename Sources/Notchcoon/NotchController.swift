@@ -104,6 +104,8 @@ final class NotchController {
     /// Files are being dragged in: if they leave again, the panel must not stay in the way.
     @ObservationIgnored private var isWelcomingFiles = false
     @ObservationIgnored private lazy var hotKey = HotKey { [weak self] in self?.togglePanel() }
+    /// Closed without the mouse: the pointer may still rest on the notch, and must not open it again.
+    @ObservationIgnored private var staysClosed = false
     @ObservationIgnored private var animationEnd = ContinuousClock.now
 
     func start() {
@@ -235,17 +237,18 @@ final class NotchController {
     func close(staysClosed: Bool = false) {
         // Without its view a drag would be cancelled.
         guard isOpen, !shelf.isDragging else { return }
+        self.staysClosed = staysClosed
         cancelTasks()
         endTyping()
         animate {
             isOpen = false
             drawer = nil
         }
-        shrinkAfterAnimation(staysClosed: staysClosed)
+        shrinkAfterAnimation()
     }
 
     /// The window only covers what is visible, so it never blocks clicks on the rest of the menu bar.
-    private func shrinkAfterAnimation(staysClosed: Bool = false) {
+    private func shrinkAfterAnimation() {
         tasks = [Task {
             await waitForAnimation()
             guard !Task.isCancelled, let panel, let layout else { return }

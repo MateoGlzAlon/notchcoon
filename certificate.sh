@@ -3,8 +3,9 @@
 set -euo pipefail
 name="Notchy Local Signing"
 if security find-certificate -c "$name" > /dev/null 2>&1; then
-    echo "The certificate already exists"
-    exit
+    # Not a success: `make certificate` would go on and reset the permissions.
+    echo "The certificate already exists" >&2
+    exit 1
 fi
 dir="$(mktemp -d)"
 trap 'rm -rf "$dir"' EXIT

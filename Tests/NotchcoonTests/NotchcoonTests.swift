@@ -176,12 +176,16 @@ struct PreferencesTests {
     }
 
     @Test(arguments: Preferences.Size.allCases) func everySizeFitsAroundTheNotch(size: Preferences.Size) throws {
-        let layout = try #require(NotchLayout(
-            screen: CGRect(x: 0, y: 0, width: 1710, height: 1107), topInset: 33.5,
-            left: CGRect(x: 0, y: 1073.5, width: 762.5, height: 33.5),
-            right: CGRect(x: 947.5, y: 1073.5, width: 762.5, height: 33.5), scale: size.scale))
-        // Room for three 28 pt buttons and their margins on each side of the notch.
-        #expect((layout.expanded.width - layout.notch.width) / 2 > 102)
+        // The notch is wider with more space on the display.
+        for notch in [185.0, 208] {
+            let side = (1710 - notch) / 2
+            let layout = try #require(NotchLayout(
+                screen: CGRect(x: 0, y: 0, width: 1710, height: 1107), topInset: 33.5,
+                left: CGRect(x: 0, y: 1073.5, width: side, height: 33.5),
+                right: CGRect(x: side + notch, y: 1073.5, width: side, height: 33.5), scale: size.scale))
+            // Room for three 28 pt buttons and their margins on each side of the notch.
+            #expect((layout.expanded.width - layout.notch.width) / 2 > 102)
+        }
     }
 }
 

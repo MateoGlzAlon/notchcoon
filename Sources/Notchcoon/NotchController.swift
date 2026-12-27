@@ -8,7 +8,14 @@ private final class NotchPanel: NSPanel {
 
     /// Only while something is typed: otherwise ⌘V would land here and not in the app in use.
     var usesKeyboard = false {
-        didSet { usesKeyboard ? makeKey() : resignKey() }
+        didSet {
+            if usesKeyboard {
+                makeKey()
+            } else if isKeyWindow {
+                makeFirstResponder(nil)
+                resignKey()
+            }
+        }
     }
     var onResignKey: () -> Void = {}
     override var canBecomeKey: Bool { usesKeyboard }
@@ -244,9 +251,17 @@ final class NotchController {
         while true {
             await waitForAnimation()
             if Preferences.shared.showsMusic { await spotify.refresh() }
+            stopHiddenTools()
             updateStrip()
             try? await Task.sleep(for: .seconds(spotify.hasTimedOut ? 10 : isOpen ? 1 : 2))
         }
+    }
+
+    /// Turned off in the settings, they would go on without a button to stop them. The saved ones: a preview must not stop anything.
+    private func stopHiddenTools() {
+        guard !Preferences.shared.saved.showsTools else { return }
+        if keepAwake.mode != .off { keepAwake.set(.off) }
+        if countdown.state != .idle { countdown.stop() }
     }
 
     /// The song in the closed notch, unless it is turned off.

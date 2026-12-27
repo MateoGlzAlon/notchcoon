@@ -39,13 +39,11 @@ final class HotKey {
         }, 1, &event, Unmanaged.passRetained(self).toOpaque(), nil)
     }
 
-    /// False when macOS refuses the keys.
-    @discardableResult
-    func use(_ shortcut: Shortcut) -> Bool {
+    func use(_ shortcut: Shortcut) {
         if let key { UnregisterEventHotKey(key) }
         key = nil
-        guard let keys = shortcut.keys else { return true }
-        return RegisterEventHotKey(UInt32(keys.code), UInt32(keys.modifiers), EventHotKeyID(signature: 0x4E54_4348, id: 1),
-                                   GetApplicationEventTarget(), 0, &key) == noErr
+        guard let keys = shortcut.keys else { return }
+        RegisterEventHotKey(UInt32(keys.code), UInt32(keys.modifiers), EventHotKeyID(signature: 0x4E54_4348, id: 1),
+                                   GetApplicationEventTarget(), 0, &key)
     }
 }

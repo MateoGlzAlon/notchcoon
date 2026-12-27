@@ -56,7 +56,9 @@ struct KeepAwakeView: View {
             Text("Keep awake").font(.ui(13, .semibold))
             Picker("Keep awake", selection: Binding { keepAwake.mode } set: { if $0 != .exact { keepAwake.set($0) } }) {
                 Text("Off").tag(KeepAwake.Mode.off)
-                Text("1 hour").tag(KeepAwake.Mode.hour)
+                Text("15 min").tag(KeepAwake.Mode.minutes(15))
+                Text("30 min").tag(KeepAwake.Mode.minutes(30))
+                Text("1 hour").tag(KeepAwake.Mode.minutes(60))
                 Text("Always").tag(KeepAwake.Mode.always)
                 // Only there while it is on: it is chosen with the field below.
                 if keepAwake.mode == .exact { Text("Exact").tag(KeepAwake.Mode.exact) }

@@ -39,13 +39,16 @@ struct ToolsTests {
 
     @Test(.timeLimit(.minutes(1))) func keepAwakeTurnsItselfOffOnlyInHourMode() async throws {
         let keepAwake = KeepAwake()
-        keepAwake.set(.hour, for: .milliseconds(30))
-        #expect(keepAwake.mode == .hour && keepAwake.end != nil)
+        keepAwake.set(.minutes(15), for: .milliseconds(30))
+        #expect(keepAwake.mode == .minutes(15) && keepAwake.end != nil)
         while keepAwake.mode != .off { try await Task.sleep(for: .milliseconds(10)) }
-        keepAwake.set(.hour, for: .milliseconds(30))
+        keepAwake.set(.minutes(15), for: .milliseconds(30))
         keepAwake.set(.always)
         try await Task.sleep(for: .milliseconds(80))
         #expect(keepAwake.mode == .always && keepAwake.end == nil)
+        keepAwake.set(.minutes(30))
+        let left = try #require(keepAwake.end).timeIntervalSinceNow
+        #expect(left > 1790 && left <= 1800)
         keepAwake.set(.off)
     }
 }

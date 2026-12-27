@@ -36,4 +36,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sender.hide(nil)
         return false
     }
+
+    func applicationWillTerminate(_ notification: Notification) { controller.clipboard.clearPastedPassword() }
 }

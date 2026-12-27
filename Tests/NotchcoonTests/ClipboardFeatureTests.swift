@@ -78,6 +78,12 @@ struct ClipboardFeatureTests {
         #expect(try #require(ClipboardItem(text: "later")).write(to: pasteboard))
         await clearing.value
         #expect(pasteboard.string(forType: .string) == "later")
+        // Quitting: nothing without a pasted password, and only while it is still there.
+        Clipboard.clear(pasteboard, ifStillAt: nil)
+        #expect(pasteboard.string(forType: .string) == "later")
+        #expect(password.write(to: pasteboard))
+        Clipboard.clear(pasteboard, ifStillAt: pasteboard.changeCount)
+        #expect(pasteboard.string(forType: .string) == nil)
     }
 
     @Test func clearRemovesPins() throws {

@@ -168,6 +168,8 @@ final class Clipboard {
     @ObservationIgnored var onSearchChange: (Bool) -> Void = { _ in }
     private let pasteboard = NSPasteboard.general
     private var lastChange = NSPasteboard.general.changeCount
+    /// The state of the clipboard when a password was last pasted from here.
+    private var passwordChange: Int?
     private static let activatedKey = "clipboardActivated"
 
     func start() {
@@ -194,7 +196,10 @@ final class Clipboard {
         guard item.write(to: pasteboard) else { return }
         lastChange = pasteboard.changeCount
         history.add(item)
-        if item.isSecret { Task { await Self.clear(pasteboard) } }
+        if item.isSecret {
+            passwordChange = lastChange
+            Task { await Self.clear(pasteboard) }
+        }
         // Asks only the first time; the item stays copied either way.
         needsPastePermission = !CGPreflightPostEventAccess() && !CGRequestPostEventAccess()
         guard !needsPastePermission else { return }
@@ -210,8 +215,15 @@ final class Clipboard {
     static func clear(_ pasteboard: NSPasteboard, after wait: Duration = .seconds(90)) async {
         let change = pasteboard.changeCount
         try? await Task.sleep(for: wait)
+        clear(pasteboard, ifStillAt: change)
+    }
+
+    static func clear(_ pasteboard: NSPasteboard, ifStillAt change: Int?) {
         if pasteboard.changeCount == change { pasteboard.clearContents() }
     }
+
+    /// When Notchcoon quits, nothing is left to wait for the 90 seconds.
+    func clearPastedPassword() { Self.clear(pasteboard, ifStillAt: passwordChange) }
 
     func startSearch() {
         guard !isSearching else { return }

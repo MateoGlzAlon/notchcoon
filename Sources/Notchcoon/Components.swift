@@ -12,7 +12,8 @@ extension Font {
 
 extension View {
     /// Less important text. The system's `.secondary` is too faint on a colored background.
-    func dimmed() -> some View { foregroundStyle(.foreground.opacity(Style.dimmedOpacity)) }
+    /// The whole view and not its color, which turned white on light backgrounds.
+    func dimmed() -> some View { opacity(Style.dimmedOpacity) }
 }
 
 struct PressStyle: ButtonStyle {

@@ -292,7 +292,8 @@ final class NotchController {
         guard countdown.state == .finished else { return }
         NSSound(named: "Glass")?.play()
         open()
-        if drawer != .timer { toggle(.timer) }
+        // Changing the card would send what is being typed to the app in use.
+        if drawer != .timer, panel?.isKeyWindow != true { toggle(.timer) }
     }
 
     private func updateStrip() {

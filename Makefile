@@ -28,8 +28,8 @@ certificate: ## Sign with your own certificate, so no other program can use the 
 	open /Applications/$(NAME).app
 
 stop: ## Quit Notchcoon (its clipboard history is lost)
-	@pkill -x $(NAME) || true
-	@while pgrep -x $(NAME) > /dev/null; do sleep 0.1; done
+	@pkill -U $$(id -u) -x $(NAME) || true
+	@while pgrep -U $$(id -u) -x $(NAME) > /dev/null; do sleep 0.1; done
 
 test: ## Run the tests
 	swift test

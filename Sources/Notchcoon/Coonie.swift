@@ -14,7 +14,7 @@ final class CoonieNSView: NSView {
     private let raccoon = Raccoon()
     private var task: Task<Void, Never>?
     /// Points per second.
-    private static let speed = 26.0
+    nonisolated private static let speed = 26.0
 
     init() {
         super.init(frame: .zero)
@@ -49,13 +49,14 @@ final class CoonieNSView: NSView {
             guard let end = Self.spots(from: 0, to: bounds.width, width: width, hidden: hidden).randomElement().map(CGFloat.random) else { return }
             raccoon.setHeight(bounds.height)
             raccoon.layer.isHidden = false
-            // He comes out from behind the camera.
-            let start = x ?? camera - width / 2
+            // Where the camera covers him whole. The first time he comes out of there.
+            let covered = hidden.lowerBound...max(hidden.lowerBound, hidden.upperBound - width)
+            let start = x ?? min(max(end, covered.lowerBound), covered.upperBound)
             x = end
             if abs(end - start) > 8, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-                let duration = abs(end - start) / Self.speed
-                raccoon.walk(from: start, to: end, duration: duration)
-                try? await Task.sleep(for: .seconds(duration))
+                let route = Self.route(from: start, to: end, covered: covered)
+                raccoon.walk(route)
+                try? await Task.sleep(for: .seconds(route.last?.time ?? 0))
                 guard !Task.isCancelled else { return }
             }
             let isTired = Int.random(in: 0..<5) == 0
@@ -64,6 +65,22 @@ final class CoonieNSView: NSView {
             // Never leaves with a gesture half done.
             try? await Task.sleep(for: .seconds(isTired ? .random(in: 10...20) : Double.random(in: (gesture?.duration ?? 2)...Raccoon.longestRest)))
         }
+    }
+
+    /// Where he is and when, in seconds. He runs while the camera covers him, so he is never gone for long.
+    nonisolated static func route(from start: CGFloat, to end: CGFloat, covered: ClosedRange<CGFloat>) -> [(x: CGFloat, time: Double)] {
+        let way = min(start, end)...max(start, end)
+        var stops = [start, end]
+        if way.overlaps(covered) {
+            let run = way.clamped(to: covered)
+            stops = start < end ? [start, run.lowerBound, run.upperBound, end] : [start, run.upperBound, run.lowerBound, end]
+        }
+        var route = [(x: start, time: 0.0)]
+        for (index, stop) in stops.enumerated().dropFirst() {
+            let last = route[route.count - 1], time = abs(stop - last.x) / speed
+            route.append((stop, last.time + (stops.count == 4 && index == 2 ? min(time, 0.5) : time)))
+        }
+        return route
     }
 
     /// Where he can stop and be seen: on each side of the camera, if he fits.
@@ -251,7 +268,8 @@ final class Raccoon {
         [tail, arms[0], legs[0], legs[1], body, tie, head, arms[1]].forEach(figure.addSublayer)
     }
 
-    func walk(from start: CGFloat, to end: CGFloat, duration: TimeInterval) {
+    func walk(_ route: [(x: CGFloat, time: Double)]) {
+        guard let start = route.first?.x, let (end, duration) = route.last, duration > 0 else { return }
         pose(at: end, isAsleep: false)
         figure.transform = CATransform3DMakeScale(end < start ? -1 : 1, 1, 1)
         let step = 0.26
@@ -267,8 +285,8 @@ final class Raccoon {
         swing(figure, -0.05, 0.05, step, for: duration)
         swing(figure, 0, 3, step / 2, for: duration, "position.y")
         blink(for: duration)
-        let move = CABasicAnimation(keyPath: "position.x")
-        (move.fromValue, move.toValue, move.duration) = (start, end, duration)
+        let move = CAKeyframeAnimation(keyPath: "position.x")
+        (move.values, move.keyTimes, move.duration) = (route.map(\.x), route.map { NSNumber(value: $0.time / duration) }, duration)
         layer.add(move, forKey: "walk")
     }
 

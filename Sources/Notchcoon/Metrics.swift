@@ -14,6 +14,9 @@ final class Metrics {
     /// Bytes per second.
     private(set) var network: Traffic?
     private(set) var battery: Battery?
+    /// One each second, the newest last.
+    private(set) var history: [Sample] = []
+    nonisolated static let historyLength = 60
     /// The one shown on its own, with its details.
     var selected: Kind? { didSet { details = MetricDetails() } }
     private(set) var details = MetricDetails()
@@ -24,12 +27,13 @@ final class Metrics {
         var fraction: Double { total > 0 ? Double(used) / Double(total) : 0 }
     }
     nonisolated struct Traffic: Equatable { var down, up: Double }
+    nonisolated struct Sample { let cpu, gpu, memory: Double?, network: Traffic? }
     nonisolated struct Battery: Equatable { let level: Double, isCharging: Bool, isPluggedIn: Bool }
 
     /// Until its task is cancelled.
     func watch() async {
         // The last ones are from the previous time it was open.
-        (cpu, network, selected) = (nil, nil, nil)
+        (cpu, network, selected, history) = (nil, nil, nil, [])
         var ticks = System.cpuTicks(), counters = System.networkCounters(), time = ContinuousClock.now
         (gpu, memory, battery) = (System.gpu(), System.memory(), System.battery())
         disk = await System.disk()
@@ -37,12 +41,13 @@ final class Metrics {
         var wait = Duration.milliseconds(500)
         while true {
             do { try await Task.sleep(for: wait) } catch { return }
-            wait = .seconds(2)
+            wait = .seconds(1)
             let newTicks = System.cpuTicks(), newCounters = System.networkCounters(), now = ContinuousClock.now
             cpu = Self.usage(from: ticks, to: newTicks)
             network = Self.traffic(from: counters, to: newCounters, seconds: (now - time) / .seconds(1))
             (ticks, counters, time) = (newTicks, newCounters, now)
             (gpu, memory, battery) = (System.gpu(), System.memory(), System.battery())
+            history = (history + [Sample(cpu: cpu, gpu: gpu, memory: memory?.fraction, network: network)]).suffix(Self.historyLength)
         }
     }
 

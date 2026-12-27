@@ -3,12 +3,11 @@ import SwiftUI
 struct MetricsView: View {
     let metrics: Metrics
 
-
     var body: some View {
         ZStack {
             if let selected = metrics.selected {
-                MetricDetailView(details: metrics.details, tile: tile(selected)) { metrics.selected = nil }
-                    .task { await metrics.watchDetails(of: selected) }
+                MetricDetailView(details: metrics.details, tile: tile(selected), chart: chart(selected)) { metrics.selected = nil }
+                    .task(id: selected) { await metrics.watchDetails(of: selected) }
             } else {
                 Grid(horizontalSpacing: 8, verticalSpacing: 8) {
                     GridRow { button(.cpu); button(.gpu); button(.memory) }
@@ -47,6 +46,24 @@ struct MetricsView: View {
         }
     }
 
+    /// The disk and the battery hardly change in a minute: a bar tells more.
+    private func chart(_ kind: Metrics.Kind) -> MetricChart? {
+        func share(_ name: String, _ value: (Metrics.Sample) -> Double?) -> MetricChart {
+            MetricChart(lines: [.init(name: name, values: metrics.history.map(value))], top: 1) { percent($0) }
+        }
+        switch kind {
+        case .cpu: return share("CPU") { $0.cpu }
+        case .gpu: return share("GPU") { $0.gpu }
+        case .memory: return share("Memory") { $0.memory }
+        case .network:
+            let down = metrics.history.map(\.network?.down), up = metrics.history.map(\.network?.up)
+            // At least 10 kB/s, so a few bytes do not look like a peak.
+            let top = (down + up).compactMap(\.self).max().map { max($0, 10_000) } ?? 10_000
+            return MetricChart(lines: [.init(name: "Download", values: down), .init(name: "Upload", values: up)], top: top) { speed($0) }
+        case .disk, .battery: return nil
+        }
+    }
+
     private func percent(_ fraction: Double?) -> String { fraction.map { "\(Int(($0 * 100).rounded())) %" } ?? "–" }
     private func speed(_ bytes: Double) -> String { MetricDetails.bytes(Int64(bytes), .file) + "/s" }
 }
@@ -55,6 +72,7 @@ private struct MetricDetailView: View {
     let details: MetricDetails
     /// Its value goes on being measured.
     let tile: MetricTile
+    let chart: MetricChart?
     let close: () -> Void
 
     var body: some View {
@@ -68,18 +86,21 @@ private struct MetricDetailView: View {
             }
             .monospacedDigit()
             .frame(height: 28)
+            // It takes the height that the text leaves.
+            if let chart { chart.padding(.horizontal, 8) } else if let fraction = tile.fraction { Bar(fraction: fraction, height: 10).padding(.horizontal, 8) }
             HStack(alignment: .top, spacing: sized(20)) {
                 column(details.facts)
                 if !details.apps.isEmpty { column(details.apps).accessibilityElement(children: .contain).accessibilityLabel("Apps that use the most") }
             }
             .padding(.horizontal, 8)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .lineLimit(1)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     private func column(_ facts: [MetricDetails.Fact]) -> some View {
-        VStack(spacing: sized(6)) {
+        VStack(spacing: sized(4)) {
             ForEach(facts, id: \.name) { fact in
                 HStack(spacing: 8) {
                     Text(fact.name).dimmed()
@@ -91,6 +112,20 @@ private struct MetricDetailView: View {
             }
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+private struct Bar: View {
+    let fraction: Double
+    let height: CGFloat
+
+    var body: some View {
+        Capsule().fill(.foreground.opacity(0.15))
+            .overlay(alignment: .leading) {
+                GeometryReader { Capsule().fill(.tint).frame(width: $0.size.width * min(max(fraction, 0), 1)) }
+            }
+            .frame(height: height)
+            .accessibilityHidden(true)
     }
 }
 
@@ -107,14 +142,7 @@ private struct MetricTile: View {
                 Spacer(minLength: 0)
                 Text(value).font(.ui(14, .bold)).monospacedDigit()
             }
-            if let fraction {
-                Capsule().fill(.foreground.opacity(0.15))
-                    .overlay(alignment: .leading) {
-                        GeometryReader { Capsule().fill(.tint).frame(width: $0.size.width * min(max(fraction, 0), 1)) }
-                    }
-                    .frame(height: 4)
-                    .accessibilityHidden(true)
-            }
+            if let fraction { Bar(fraction: fraction, height: 4) }
             if let detail { Text(detail).font(.ui(10)).monospacedDigit().dimmed() }
         }
         .lineLimit(1).minimumScaleFactor(0.7)

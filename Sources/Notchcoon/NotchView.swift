@@ -21,8 +21,8 @@ struct NotchView: View {
                     case .clipboard: ClipboardView(clipboard: controller.clipboard)
                     case .shelf: ShelfView(shelf: controller.shelf)
                     case .meetings: MeetingsView(meetings: controller.meetings)
-                    case .timer: TimerView(countdown: controller.countdown)
-                    case .keepAwake: KeepAwakeView(keepAwake: controller.keepAwake)
+                    case .timer: TimerView(countdown: controller.countdown, keyboard: controller.keyboard)
+                    case .keepAwake: KeepAwakeView(keepAwake: controller.keepAwake, keyboard: controller.keyboard)
                     }
                 }
                 .padding(14)

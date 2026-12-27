@@ -28,19 +28,6 @@ final class Countdown {
         update(.idle)
     }
 
-    static func text(minutes: Int) -> String {
-        let (hours, rest) = (minutes / 60, minutes % 60)
-        return hours == 0 ? "\(rest) min" : rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min"
-    }
-
-    /// The next length to choose: finer steps for short timers, up to 10 hours.
-    static func step(_ minutes: Int, up: Bool) -> Int {
-        // Going down from 10 or 60 already uses the finer step.
-        let reference = up ? minutes : minutes - 1
-        let step = reference < 10 ? 1 : reference < 60 ? 5 : 15
-        return min(max(1, up ? (minutes / step + 1) * step : (minutes - 1) / step * step), 600)
-    }
-
     private func update(_ new: State) {
         state = new
         onChange()

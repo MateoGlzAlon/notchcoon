@@ -67,6 +67,7 @@ final class NotchController {
     let weather = Weather()
     let countdown = Countdown()
     let keepAwake = KeepAwake()
+    let keyboard = Keyboard()
     let shelf = Shelf()
     let meetings = Meetings()
     private(set) var isOpen = false
@@ -101,6 +102,7 @@ final class NotchController {
         weather.start()
         meetings.start()
         clipboard.onSearchChange = { [weak self] in self?.panel?.usesKeyboard = $0 }
+        keyboard.onChange = { [weak self] in self?.panel?.usesKeyboard = $0 }
         countdown.onChange = { [weak self] in self?.countdownChanged() }
         hotKey.use(Preferences.shared.shortcut)
         Preferences.shared.onShortcutChange = { [weak self] in self?.hotKey.use(Preferences.shared.shortcut) }
@@ -126,7 +128,7 @@ final class NotchController {
             return
         }
         cancelTasks()
-        clipboard.endSearch()
+        endTyping()
         isOpen = false
         drawer = nil
         layout = new
@@ -146,8 +148,8 @@ final class NotchController {
         panel.hidesOnDeactivate = false
         panel.canHide = false
         panel.isReleasedWhenClosed = false
-        // Clicking in another app ends the search, and then the panel can close.
-        panel.onResignKey = { [weak self] in self?.clipboard.endSearch() }
+        // Clicking in another app ends the typing, and then the panel can close.
+        panel.onResignKey = { [weak self] in self?.endTyping() }
         let view = NotchHostingView(rootView: NotchView(controller: self, layout: layout))
         view.sizingOptions = []
         view.safeAreaRegions = []
@@ -205,7 +207,7 @@ final class NotchController {
             if !isPressed { isWelcomingFiles = false }
             // The song bar can be dragged past the edge of the panel.
             let isDragging = shelf.isDragging || hasEntered && isPressed && !isWelcomingFiles
-            if settings.isVisible || clipboard.isSearching || isDragging || isInside {
+            if settings.isVisible || clipboard.isSearching || keyboard.isTypingTime || isDragging || isInside {
                 hasEntered = true
                 misses = 0
             } else if hasEntered {
@@ -220,7 +222,7 @@ final class NotchController {
         // Without its view a drag would be cancelled.
         guard isOpen, !shelf.isDragging else { return }
         cancelTasks()
-        clipboard.endSearch()
+        endTyping()
         animate {
             isOpen = false
             drawer = nil
@@ -297,12 +299,18 @@ final class NotchController {
         settings.show(beside: layout.notch, on: screen.visibleFrame)
     }
 
+    /// Gives the keyboard back to the app in use.
+    private func endTyping() {
+        clipboard.endSearch()
+        keyboard.isTypingTime = false
+    }
+
     /// Without the mouse.
     func togglePanel() { isOpen ? close(staysClosed: true) : open() }
 
     func toggle(_ new: Drawer) {
         guard !shelf.isDragging else { return }
-        clipboard.endSearch()
+        endTyping()
         animate { drawer = drawer == new ? nil : new }
     }
 

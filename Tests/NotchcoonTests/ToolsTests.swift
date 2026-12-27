@@ -3,14 +3,21 @@ import Testing
 @testable import Notchcoon
 
 struct ToolsTests {
-    @Test func customTimerStepsUpAndDownThroughTheSameLengths() {
-        var up = [1]
-        while let last = up.last, Countdown.step(last, up: true) != last { up.append(Countdown.step(last, up: true)) }
-        #expect(up.prefix(12) == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20] && up.contains(60) && up.contains(75) && up.last == 600)
-        var down = [600]
-        while let last = down.last, Countdown.step(last, up: false) != last { down.append(Countdown.step(last, up: false)) }
-        #expect(down == up.reversed())
-        #expect([10, 60, 75].map(Countdown.text) == ["10 min", "1 h", "1 h 15 min"])
+    @Test func readsExactTimes() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Europe/Madrid"))
+        let now = Date(timeIntervalSince1970: 1_798_311_900)  // 20:05 in Madrid
+        func seconds(_ text: String, _ cycle: Locale.HourCycle = .zeroToTwentyThree) -> Double? {
+            ExactTime.end(text, from: now, calendar: calendar, hourCycle: cycle)?.timeIntervalSince(now)
+        }
+        for (text, minutes) in [("25", 25.0), (" 1h 20m ", 80), ("1h20", nil), ("2 hours", 120), ("90s", 1.5), ("1 min 30 sec", 1.5),
+                                ("20:45", 40), ("8:45 pm", 40), ("9pm", 55), ("20.45", 40), ("07:05", 660), ("7 am", 655), ("20:05", 1440),
+                                ("", nil), ("0", nil), ("soon", nil), ("25:00", nil), ("20:60", nil), ("13 pm", nil), ("-5", nil), ("99h", nil)] as [(String, Double?)] {
+            #expect(seconds(text) == minutes.map { $0 * 60 }, "\(text)")
+        }
+        // The next one on a 12-hour clock, not tomorrow morning's.
+        let evening = seconds("8:45", .oneToTwelve)
+        #expect(evening == 2400)
     }
 
     @Test(.timeLimit(.minutes(1))) func timerEndsOnceAndCanBeReplacedOrCancelled() async throws {
@@ -32,10 +39,10 @@ struct ToolsTests {
 
     @Test(.timeLimit(.minutes(1))) func keepAwakeTurnsItselfOffOnlyInHourMode() async throws {
         let keepAwake = KeepAwake()
-        keepAwake.set(.hour, hour: .milliseconds(30))
+        keepAwake.set(.hour, for: .milliseconds(30))
         #expect(keepAwake.mode == .hour && keepAwake.end != nil)
         while keepAwake.mode != .off { try await Task.sleep(for: .milliseconds(10)) }
-        keepAwake.set(.hour, hour: .milliseconds(30))
+        keepAwake.set(.hour, for: .milliseconds(30))
         keepAwake.set(.always)
         try await Task.sleep(for: .milliseconds(80))
         #expect(keepAwake.mode == .always && keepAwake.end == nil)

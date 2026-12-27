@@ -2,8 +2,7 @@ import SwiftUI
 
 struct TimerView: View {
     let countdown: Countdown
-    /// Remembers the last one chosen.
-    @AppStorage("customTimerMinutes") private var customMinutes = 10
+    let keyboard: Keyboard
 
     var body: some View {
         content.padding(.horizontal, 6).frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -13,19 +12,12 @@ struct TimerView: View {
         switch countdown.state {
         case .idle:
             VStack(alignment: .leading, spacing: sized(10)) {
-                HStack(spacing: 2) {
+                HStack {
                     Text("Timer").font(.ui(13, .semibold))
                     Spacer()
-                    // Buttons and not a text field, which would take the keyboard from the app in use.
-                    // Holding one goes faster.
-                    IconButton("Shorter", symbol: "minus") { customMinutes = Countdown.step(customMinutes, up: false) }.buttonRepeatBehavior(.enabled)
-                    Text(Countdown.text(minutes: customMinutes))
-                        .font(.ui(13, .medium)).monospacedDigit().frame(minWidth: sized(76))
-                    IconButton("Longer", symbol: "plus") { customMinutes = Countdown.step(customMinutes, up: true) }.buttonRepeatBehavior(.enabled)
-                    Button("Start") { countdown.start(.seconds(customMinutes * 60)) }
-                        .buttonStyle(.bordered).buttonBorderShape(.capsule)
-                        .padding(.leading, 6)
+                    TimeField(keyboard: keyboard) { countdown.start(.seconds($0.timeIntervalSinceNow)) }
                 }
+                .frame(height: sized(28))
                 HStack(spacing: 8) {
                     ForEach([5, 15, 25, 45], id: \.self) { minutes in
                         Button { countdown.start(.seconds(minutes * 60)) } label: {
@@ -57,18 +49,23 @@ struct TimerView: View {
 
 struct KeepAwakeView: View {
     let keepAwake: KeepAwake
+    let keyboard: Keyboard
 
     var body: some View {
         VStack(spacing: sized(10)) {
             Text("Keep awake").font(.ui(13, .semibold))
-            Picker("Keep awake", selection: Binding { keepAwake.mode } set: { keepAwake.set($0) }) {
+            Picker("Keep awake", selection: Binding { keepAwake.mode } set: { if $0 != .exact { keepAwake.set($0) } }) {
                 Text("Off").tag(KeepAwake.Mode.off)
                 Text("1 hour").tag(KeepAwake.Mode.hour)
                 Text("Always").tag(KeepAwake.Mode.always)
+                // Only there while it is on: it is chosen with the field below.
+                if keepAwake.mode == .exact { Text("Exact").tag(KeepAwake.Mode.exact) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
+            TimeField(keyboard: keyboard) { keepAwake.set(.exact, for: .seconds($0.timeIntervalSinceNow)) }
+                .frame(height: sized(28))
             Text(status).font(.ui(10)).dimmed()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

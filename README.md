@@ -56,8 +56,8 @@ To update it, run `make update`. It closes Notchcoon, so the clipboard history i
 | Move through the song | Drag the bar under its title |
 | Go to the music app | Click the cover |
 | See today's meetings and join them | Click the time |
-| Start a timer | Click the timer icon, then a length. For any other length, use **−** and **+** (hold to go faster), then **Start** |
-| Stop the Mac from sleeping | Click the cup, then **1 hour** or **Always** |
+| Start a timer | Click the timer icon, then a length. For any other, click **Exact time…** and type a length (`25`, `1h 20m`, `90s`) or when it ends (`17:45`) |
+| Stop the Mac from sleeping | Click the cup, then **1 hour**, **Always** or **Exact time…** |
 | Keep files at hand | Drag them onto the notch |
 | See the full forecast | Click the weather |
 | Change the settings | Click the gear |

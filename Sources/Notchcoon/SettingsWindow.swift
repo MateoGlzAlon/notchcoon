@@ -160,7 +160,7 @@ private struct GeneralSettings: View {
                 }
             }
             Section("Show") {
-                Toggle("Spotify music", isOn: $preferences.showsMusic)
+                Toggle("Music", isOn: $preferences.showsMusic)
                 Toggle("Now playing in the closed notch", isOn: $preferences.showsNowPlaying)
                     .disabled(!preferences.showsMusic)
                 Toggle("Weather", isOn: $preferences.showsWeather)

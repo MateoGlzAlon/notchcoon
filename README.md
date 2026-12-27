@@ -2,7 +2,7 @@
 
 # Notchcoon
 
-Notchcoon turns the notch of your MacBook into something useful. Move the pointer over it and a panel opens with your Spotify music, the weather, the date and time, and the last things you copied.
+Notchcoon turns the notch of your MacBook into something useful. Move the pointer over it and a panel opens with your music, the weather, your next meetings, a timer, your files at hand, and the last things you copied.
 
 ![Open panel with music, weather, date and time, and clipboard](Assets/open.png)
 
@@ -14,7 +14,7 @@ While music plays, the closed notch shows the song and the artist:
 
 - A MacBook with a notch
 - macOS 26 or later
-- The Spotify desktop app, for the music
+- Spotify or Apple's Music app, for the music
 - Swift 6.2 or later to build it. The Xcode Command Line Tools are enough: `xcode-select --install`
 
 ## Install
@@ -51,9 +51,14 @@ To update it, run `make update`. It closes Notchcoon, so the clipboard history i
 |---|---|
 | Open the panel | Move the pointer over the notch |
 | Close it | Move the pointer away |
-| Open or close it without the mouse | Open Notchcoon again, for example from Spotlight |
+| Open or close it without the mouse | Press ⌃⌥N, or open Notchcoon again, for example from Spotlight |
 | Play, pause or change song | Use the buttons next to the cover |
-| Go to Spotify | Click the cover |
+| Move through the song | Drag the bar under its title |
+| Go to the music app | Click the cover |
+| See today's meetings and join them | Click the time |
+| Start a timer | Click the timer icon |
+| Stop the Mac from sleeping | Click the cup. For one hour only, click the timer icon |
+| Keep files at hand | Drag them onto the notch |
 | See the full forecast | Click the weather |
 | Change the settings | Click the gear |
 | Quit | Click the power button |
@@ -65,10 +70,17 @@ To update it, run `make update`. It closes Notchcoon, so the clipboard history i
 3. Copy text or images as usual: they appear in the list.
 4. Click an item to paste it into the app you are using. It also moves to the top of the list.
 5. Click the **✕** of an item to delete it.
+6. Click the pin to keep an item: it stays first and is never dropped, until you quit Notchcoon.
+7. Click the arrow of a copied link to open it.
+8. Click the magnifier to search. Press Escape to end the search.
+
+### Files
+
+Drag files onto the notch and they stay in the **Files** card. Drag them out later into any app, one by one or all at once. Notchcoon only remembers where they are: it never moves, changes or deletes them, and the list is gone when you quit.
 
 ### Settings
 
-- **General:** open at login (on by default), choose what the panel shows, the city of the weather, which website opens when you click it, and how many copied items to keep.
+- **General:** open at login (on by default), the keys that open the panel, what the panel shows, the city of the weather, which website opens when you click it, and how many copied items to keep.
 - **Style:** eight presets, glass or solid background, colors (also taken from the album cover), fonts, size and shape.
 
 Changes are only a preview until you click **Save**. Closing the window, or clicking outside it, discards them.
@@ -93,7 +105,8 @@ macOS asks for each one when it is needed. All are in **System Settings > Privac
 
 | Permission | What for | Without it |
 |---|---|---|
-| Automation (Spotify) | Show and control the music | No music |
+| Automation (Spotify, Music) | Show and control the music | No music |
+| Calendar | Today's meetings | No meetings |
 | Location | Weather where you are | Choose a city in the settings |
 | Paste from other apps | Keep what you copy | No clipboard history |
 | Accessibility | Paste an item when you click it | The item is only copied: paste it with ⌘V |
@@ -102,6 +115,7 @@ macOS asks for each one when it is needed. All are in **System Settings > Privac
 
 - The clipboard history is kept in memory only. It is never written to disk, and it is gone when you quit.
 - Items that password managers mark as secret are not kept.
+- Your meetings are read on your Mac and never sent anywhere. **Join** only appears for links of known video call services.
 - The weather comes from [Open-Meteo](https://open-meteo.com/), which gets your position rounded to about 1 km. Clicking the weather opens the website you chose with that same position.
 - When you search for a city in the settings, what you type is sent to Open-Meteo. With a city chosen, your own location is not used.
 - Apple's map service turns your position into the name of the city.
@@ -109,7 +123,9 @@ macOS asks for each one when it is needed. All are in **System Settings > Privac
 ## Known limits
 
 - It only appears on the built-in screen, not on external displays. With the lid closed there is no panel: to quit Notchcoon, open the lid or use Activity Monitor.
-- It only works with Spotify.
+- Music works with Spotify and Apple's Music app only.
+- Keep awake does not stop the Mac from sleeping when you close the lid.
+- The Files card takes files, not images dragged from a website.
 - Pasting on click expects a keyboard layout with V in the QWERTY position.
 
 ## Development

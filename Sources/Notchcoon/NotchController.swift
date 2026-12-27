@@ -82,6 +82,8 @@ final class NotchController {
     @ObservationIgnored private var panel: NotchPanel?
     @ObservationIgnored private var layout: NotchLayout?
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
+    /// Files are being dragged in: if they leave again, the panel must not stay in the way.
+    @ObservationIgnored private var isWelcomingFiles = false
     @ObservationIgnored private lazy var hotKey = HotKey { [weak self] in self?.togglePanel() }
     @ObservationIgnored private var animationEnd = ContinuousClock.now
 
@@ -153,6 +155,7 @@ final class NotchController {
     private func welcomeFiles() -> Bool {
         // The shelf's own files, on their way out, are already here.
         guard Preferences.shared.showsShelf, !shelf.isDragging else { return false }
+        isWelcomingFiles = true
         open(hovered: true)
         if drawer != .shelf { toggle(.shelf) }
         return true
@@ -190,7 +193,11 @@ final class NotchController {
             let isInside = NotchLayout.contains(pointer, in: visibleDrawer != nil ? layout.expandedWithDrawer : layout.expanded)
                 // The closed strip can be wider than the panel: leaving through it would open the panel again.
                 || NotchLayout.contains(pointer, in: closedFrame(layout))
-            if settings.isVisible || clipboard.isSearching || shelf.isDragging || isInside {
+            let isPressed = NSEvent.pressedMouseButtons != 0
+            if !isPressed { isWelcomingFiles = false }
+            // The song bar can be dragged past the edge of the panel.
+            let isDragging = shelf.isDragging || hasEntered && isPressed && !isWelcomingFiles
+            if settings.isVisible || clipboard.isSearching || isDragging || isInside {
                 hasEntered = true
                 misses = 0
             } else if hasEntered {

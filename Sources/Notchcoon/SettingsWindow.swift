@@ -170,6 +170,7 @@ private struct GeneralSettings: View {
                 Toggle("Timer", isOn: $preferences.showsTimer)
                 Toggle("Keep awake", isOn: $preferences.showsKeepAwake)
                 Toggle("File shelf", isOn: $preferences.showsShelf)
+                Toggle("Mac metrics", isOn: $preferences.showsMetrics)
                 Toggle("Coonie, a raccoon in the notch", isOn: $preferences.showsCoonie)
             }
             Section("Weather") {

@@ -58,7 +58,7 @@ private final class NotchHostingView: NSHostingView<NotchView> {
 }
 
 /// The card that hangs below the open panel, one at a time.
-enum Drawer { case clipboard, timer, keepAwake, shelf, meetings }
+enum Drawer { case clipboard, timer, keepAwake, shelf, metrics, meetings }
 
 @Observable
 final class NotchController {
@@ -68,6 +68,7 @@ final class NotchController {
     let countdown = Countdown()
     let keepAwake = KeepAwake()
     let keyboard = Keyboard()
+    let metrics = Metrics()
     let shelf = Shelf()
     let meetings = Meetings()
     private(set) var isOpen = false
@@ -79,6 +80,7 @@ final class NotchController {
         case .timer: Preferences.shared.showsTimer ? drawer : nil
         case .keepAwake: Preferences.shared.showsKeepAwake ? drawer : nil
         case .shelf: Preferences.shared.showsShelf ? drawer : nil
+        case .metrics: Preferences.shared.showsMetrics ? drawer : nil
         // Opened from the clock.
         case .meetings: Preferences.shared.showsMeetings && Preferences.shared.showsClock ? drawer : nil
         case nil: nil

@@ -32,6 +32,7 @@ final class Preferences {
         var showsTimer = true
         var showsKeepAwake = true
         var showsShelf = true
+        var showsMetrics = true
         var showsCoonie = true
         var showsMeetings = true
         var shortcut = Shortcut.controlOptionN
@@ -76,6 +77,7 @@ final class Preferences {
         read("showsTimer", \.showsTimer)
         read("showsKeepAwake", \.showsKeepAwake)
         read("showsShelf", \.showsShelf)
+        read("showsMetrics", \.showsMetrics)
         read("showsCoonie", \.showsCoonie)
         read("showsMeetings", \.showsMeetings)
         if let shortcut = defaults.string(forKey: "shortcut").flatMap(Shortcut.init) { values.shortcut = shortcut }
@@ -107,6 +109,7 @@ final class Preferences {
         defaults.set(preview.showsTimer, forKey: "showsTimer")
         defaults.set(preview.showsKeepAwake, forKey: "showsKeepAwake")
         defaults.set(preview.showsShelf, forKey: "showsShelf")
+        defaults.set(preview.showsMetrics, forKey: "showsMetrics")
         defaults.set(preview.showsCoonie, forKey: "showsCoonie")
         defaults.set(preview.showsMeetings, forKey: "showsMeetings")
         defaults.set(preview.shortcut.rawValue, forKey: "shortcut")

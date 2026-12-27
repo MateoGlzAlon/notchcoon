@@ -15,8 +15,8 @@ nonisolated struct NotchLayout: Equatable {
     init?(screen: CGRect, topInset: CGFloat, left: CGRect?, right: CGRect?, scale: CGFloat = 1, isWide: Bool = false) {
         guard topInset > 0, let left, let right, right.minX > left.maxX else { return nil }
         notch = CGRect(x: left.maxX, y: screen.maxY - topInset, width: right.minX - left.maxX, height: topInset)
-        // Three buttons fit on each side, also when a scaled display makes the notch wider.
-        let width = max((isWide ? Self.wideWidth : Self.baseWidth) * scale, notch.width + 2 * 104)
+        // Four buttons fit on each side, also when a scaled display makes the notch wider.
+        let width = max((isWide ? Self.wideWidth : Self.baseWidth) * scale, notch.width + 2 * 134)
         let size = CGSize(width: width, height: topInset + 136 * scale)
         expanded = CGRect(x: notch.midX - size.width / 2, y: screen.maxY - size.height, width: size.width, height: size.height)
         drawerHeight = 210 * scale

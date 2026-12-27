@@ -22,6 +22,7 @@ struct NotchView: View {
                     case .shelf: ShelfView(shelf: controller.shelf)
                     case .meetings: MeetingsView(meetings: controller.meetings)
                     case .timer: TimerView(countdown: controller.countdown, keyboard: controller.keyboard)
+                    case .metrics: MetricsView(metrics: controller.metrics)
                     case .keepAwake: KeepAwakeView(keepAwake: controller.keepAwake, keyboard: controller.keyboard)
                     }
                 }
@@ -111,6 +112,9 @@ struct NotchView: View {
                 }
                 if Preferences.shared.showsTimer {
                     IconButton("Timer", symbol: "timer", size: 13) { controller.toggle(.timer) }
+                }
+                if Preferences.shared.showsMetrics {
+                    IconButton("Mac metrics", symbol: "gauge.with.dots.needle.50percent", size: 13) { controller.toggle(.metrics) }
                 }
                 if Preferences.shared.showsCoonie {
                     CoonieView(notchWidth: layout.notch.width).padding(.horizontal, 4)

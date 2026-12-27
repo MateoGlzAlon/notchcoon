@@ -22,6 +22,9 @@ nonisolated struct ClipboardItem: Identifiable {
     let copiedAt = Date.now
     private static let secretType = NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")
 
+    /// Password managers clear the clipboard after a while, so their passwords must not stay here either. Pinned ones do.
+    func isOldSecret(at now: Date) -> Bool { isSecret && !isPinned && now.timeIntervalSince(copiedAt) >= ClipboardHistory.secretLifetime }
+
     init?(text: String, isSecret: Bool = false) {
         guard !text.allSatisfy(\.isWhitespace) else { return nil }
         content = .text(text)
@@ -139,11 +142,7 @@ nonisolated struct ClipboardHistory {
 
     mutating func clear() { items = [] }
 
-    /// Password managers clear the clipboard after a while, so their passwords must not stay here either. Pinned ones do.
-    mutating func removeOldSecrets(at now: Date = .now) {
-        let isOld = { (item: ClipboardItem) in item.isSecret && !item.isPinned && now.timeIntervalSince(item.copiedAt) >= Self.secretLifetime }
-        items.removeAll(where: isOld)
-    }
+    mutating func removeOldSecrets(at now: Date) { items.removeAll { $0.isOldSecret(at: now) } }
 
     /// At the top of its group.
     private mutating func insert(_ item: ClipboardItem) {
@@ -247,7 +246,8 @@ final class Clipboard {
         if history.limit != preferences.historyLimit { history.limit = preferences.historyLimit }
         if !preferences.savesClipboard, !history.items.isEmpty { history.clear() }
         // Checked first, because any change redraws the list.
-        if history.items.contains(where: { $0.isSecret && !$0.isPinned }) { history.removeOldSecrets() }
+        let now = Date.now
+        if history.items.contains(where: { $0.isOldSecret(at: now) }) { history.removeOldSecrets(at: now) }
         guard pasteboard.changeCount != lastChange else { return }
         lastChange = pasteboard.changeCount
         // Reading without standing permission would show an alert on every copy.

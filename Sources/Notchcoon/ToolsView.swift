@@ -93,6 +93,7 @@ private struct TimeTiles: View {
     }
 
     private func start(_ mode: KeepAwake.Mode, until end: Date) {
-        action(mode, .seconds(end.timeIntervalSinceNow))
+        // It may have just passed, and a timer cannot end before it starts.
+        action(mode, .seconds(max(0, end.timeIntervalSinceNow)))
     }
 }

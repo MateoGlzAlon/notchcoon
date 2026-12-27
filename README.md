@@ -22,8 +22,8 @@ While music plays, the closed notch shows the song and the artist:
 1. Download and build it:
 
    ```bash
-   git clone https://github.com/MateoGlzAlon/notchy.git
-   cd notchy
+   git clone https://github.com/MateoGlzAlon/notchcoon.git
+   cd notchcoon
    ./build.sh
    ```
 

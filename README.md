@@ -83,7 +83,7 @@ Drag files onto the notch and they stay in the **Files** card. Drag them out lat
 ### To-dos
 
 1. Click the checklist icon, at the top right of the panel, and then **+**.
-2. Type what to do. The description and the date are optional.
+2. Type what to do. The description and the date are optional. **Custom** takes any date and time.
 3. Press Return to save, or Escape to cancel.
 
 Click a to-do to edit it, its circle to mark it as done, and the **✕** to delete it. What is due sooner comes first. The list is saved on your Mac and stays when you quit.

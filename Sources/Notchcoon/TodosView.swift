@@ -41,12 +41,11 @@ struct TodosView: View {
                         if !todo.notes.isEmpty { Text(todo.notes).font(.ui(10)).dimmed().lineLimit(2) }
                     }
                     Spacer(minLength: 0)
-                    if let due = todo.due, let days = todo.daysLeft(from: .now) {
-                        let isLate = days < 0 && !todo.isDone
-                        Text(days == 0 ? "Today" : days == 1 ? "Tomorrow" : (isLate ? "Late · " : "") + ClockText.date(due))
+                    if let due = todo.dueText(at: .now) {
+                        Text(due)
                             .font(.ui(10, .semibold)).fixedSize()
                             .padding(.horizontal, 8).padding(.vertical, 3)
-                            .background(.tint.opacity(isLate || days == 0 ? 0.4 : 0.15), in: .capsule)
+                            .background(.tint.opacity(todo.isLate(at: .now) || todo.daysLeft(from: .now) == 0 ? 0.4 : 0.15), in: .capsule)
                     }
                 }
                 .multilineTextAlignment(.leading)
@@ -80,16 +79,26 @@ private struct TodoForm: View {
             field("What to do", text: $todos.draft.title).focused($isFocused)
             field("Description, links, data…", text: $todos.draft.notes, lines: 3)
             HStack(spacing: 8) {
-                Button("Today") { todos.draft.due = Todo.day(0) }
-                Button("Tomorrow") { todos.draft.due = Todo.day(1) }
-                Button("In a week") { todos.draft.due = Todo.day(7) }
+                Button("Today") { todos.draft.move(to: 0) }
+                Button("Tomorrow") { todos.draft.move(to: 1) }
+                Button("Custom") {
+                    // Starts at the next full hour, or at the day already chosen.
+                    todos.draft.due = todos.draft.due ?? Calendar.current.nextDate(after: .now, matching: DateComponents(minute: 0), matchingPolicy: .nextTime)
+                    todos.draft.hasTime = true
+                }
                 Spacer(minLength: 0)
                 if let due = todos.draft.due {
+                    let hasTime = todos.draft.hasTime == true
                     // Typed or with its arrows: a calendar would open in another window, outside the panel.
-                    DatePicker("Date", selection: Binding { due } set: { todos.draft.due = Todo.day(0, after: $0) }, displayedComponents: .date)
+                    DatePicker("Date", selection: Binding { due } set: { todos.draft.due = hasTime ? $0 : Todo.day(0, after: $0) },
+                               displayedComponents: hasTime ? [.date, .hourAndMinute] : .date)
                         .datePickerStyle(.stepperField).labelsHidden().fixedSize()
-                        .environment(\.locale, Locale(identifier: "en_GB"))
-                    IconButton("Remove the date", symbol: "xmark", size: 10, area: 22) { todos.draft.due = nil }
+                        .environment(\.locale, ClockText.locale())
+                    IconButton(hasTime ? "Remove the time" : "Add a time", symbol: hasTime ? "clock.fill" : "clock", size: 12, area: 22) {
+                        todos.draft.hasTime = !hasTime
+                        if hasTime { todos.draft.due = Todo.day(0, after: due) }
+                    }
+                    IconButton("Remove the date", symbol: "xmark", size: 10, area: 22) { (todos.draft.due, todos.draft.hasTime) = (nil, nil) }
                 } else {
                     Text("No date").font(.ui(10)).dimmed()
                 }

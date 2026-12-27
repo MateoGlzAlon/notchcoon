@@ -5,12 +5,34 @@ nonisolated struct Todo: Codable, Identifiable, Equatable {
     var id = UUID()
     var title = ""
     var notes = ""
-    /// Only the day counts. Kept at noon, so it is the same day in nearby time zones.
+    /// Without a time only the day counts, and it is kept at noon to be the same day in nearby time zones.
     var due: Date?
+    /// Nil in the lists saved before there were times.
+    var hasTime: Bool?
     var isDone = false
 
     static func day(_ days: Int, after now: Date = .now, calendar: Calendar = .current) -> Date? {
         calendar.date(byAdding: .day, value: days, to: now).flatMap { calendar.date(bySettingHour: 12, minute: 0, second: 0, of: $0) }
+    }
+
+    /// Moves it to a day, at the same time if it has one.
+    mutating func move(to days: Int, after now: Date = .now, calendar: Calendar = .current) {
+        let day = Self.day(days, after: now, calendar: calendar)
+        guard hasTime == true, let day, let due else { return self.due = day }
+        let time = calendar.dateComponents([.hour, .minute], from: due)
+        self.due = calendar.date(bySettingHour: time.hour ?? 12, minute: time.minute ?? 0, second: 0, of: day)
+    }
+
+    func isLate(at now: Date, calendar: Calendar = .current) -> Bool {
+        guard !isDone, let due, let days = daysLeft(from: now, calendar: calendar) else { return false }
+        return hasTime == true ? due < now : days < 0
+    }
+
+    func dueText(at now: Date, calendar: Calendar = .current, hourCycle: Locale.HourCycle = Locale.current.hourCycle) -> String? {
+        guard let due, let days = daysLeft(from: now, calendar: calendar) else { return nil }
+        let day = days == 0 ? "Today" : days == 1 ? "Tomorrow" : ClockText.date(due, timeZone: calendar.timeZone)
+        let time = hasTime == true ? " " + ClockText.time(due, hourCycle: hourCycle, timeZone: calendar.timeZone) : ""
+        return (isLate(at: now, calendar: calendar) ? "Late · " : "") + day + time
     }
 
     /// Negative when it is late.

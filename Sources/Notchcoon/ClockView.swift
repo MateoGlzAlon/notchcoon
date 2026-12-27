@@ -47,9 +47,13 @@ nonisolated enum ClockText {
     }
 
     static func time(_ date: Date, hourCycle: Locale.HourCycle = Locale.current.hourCycle, timeZone: TimeZone = .current) -> String {
+        let style = Date.FormatStyle(locale: locale(hourCycle), timeZone: timeZone)
+        return date.formatted(style.hour(.defaultDigits(amPM: .omitted)).minute())
+    }
+
+    static func locale(_ hourCycle: Locale.HourCycle = Locale.current.hourCycle) -> Locale {
         var locale = Locale.Components(identifier: "en_GB")
         locale.hourCycle = hourCycle
-        let style = Date.FormatStyle(locale: Locale(components: locale), timeZone: timeZone)
-        return date.formatted(style.hour(.defaultDigits(amPM: .omitted)).minute())
+        return Locale(components: locale)
     }
 }

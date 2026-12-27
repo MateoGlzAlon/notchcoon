@@ -47,6 +47,32 @@ struct TodosTests {
         }
     }
 
+    @Test func readsListsSavedBeforeThereWereTimes() throws {
+        try withDefaults { defaults in
+            defaults.set(Data(#"[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","title":"Old","notes":"","due":800000000,"isDone":false}]"#.utf8), forKey: "todos")
+            #expect(Todos(defaults: defaults).items.map(\.title) == ["Old"])
+        }
+    }
+
+    @Test func dueAtATime() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Europe/Madrid"))
+        let now = Date(timeIntervalSince1970: 1_798_311_900)  // Saturday 26 December, 20:05 in Madrid
+        func text(_ todo: Todo) -> String? { todo.dueText(at: now, calendar: calendar, hourCycle: .zeroToTwentyThree) }
+        var todo = Todo(due: now + 1500, hasTime: true)
+        #expect(text(todo) == "Today 20:30")
+        // The day changes and the time stays.
+        todo.move(to: 1, after: now, calendar: calendar)
+        #expect(text(todo) == "Tomorrow 20:30")
+        todo.due = now - 300
+        #expect(text(todo) == "Late · Today 20:00")
+        todo.isDone = true
+        #expect(text(todo) == "Today 20:00")
+        // Without a time it is not late until the day is over.
+        #expect(text(Todo(due: Todo.day(0, after: now, calendar: calendar))) == "Today")
+        #expect(text(Todo(due: Todo.day(-1, after: now, calendar: calendar))) == "Late · Fri 25 Dec")
+    }
+
     @Test func sortsAndCountsDays() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: "Europe/Madrid"))

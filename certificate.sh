@@ -1,7 +1,7 @@
 #!/bin/bash
 # Creates the certificate that build.sh signs with, in the login keychain
 set -euo pipefail
-name="Notchy Local Signing"
+name="Notchcoon Local Signing"
 if security find-certificate -c "$name" > /dev/null 2>&1; then
     # Not a success: `make certificate` would go on and reset the permissions.
     echo "The certificate already exists" >&2

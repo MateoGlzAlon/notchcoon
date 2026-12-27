@@ -24,7 +24,7 @@ certificate: ## Sign with your own certificate, so no other program can use the 
 	./certificate.sh
 	$(MAKE) renew
 	$(MAKE) stop
-	tccutil reset All dev.notchy.app
+	tccutil reset All dev.notchcoon.app
 	open /Applications/$(NAME).app
 
 stop: ## Quit Notchcoon (its clipboard history is lost)

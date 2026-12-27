@@ -2,8 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <!-- Still the old name: settings and permissions belong to this identifier. -->
-    <key>CFBundleIdentifier</key><string>dev.notchy.app</string>
+    <key>CFBundleIdentifier</key><string>dev.notchcoon.app</string>
     <key>CFBundleName</key><string>Notchcoon</string>
     <key>CFBundleExecutable</key><string>Notchcoon</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>

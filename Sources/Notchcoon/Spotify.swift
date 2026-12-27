@@ -78,6 +78,8 @@ final class Spotify {
             return (nil, nil)
         }
         if isHanging(player) { return (.failed, nil) }
+        // Checking again could wait for the open prompt too.
+        if askingPermission.contains(player) { return (.denied, nil) }
         let permission = await Self.permission(for: player.rawValue, prompting: false)
         guard player.isRunning else { return (nil, nil) }
         switch permission {
@@ -142,7 +144,9 @@ final class Spotify {
             guard player.isRunning else { return }
             coverTries -= 1
             setCover(try? run(player.script("return raw data of artwork 1 of current track"), on: player).get().data)
-            if cover != nil { coverTries = 0 }
+            if cover != nil || isHanging(player) { coverTries = 0 }
+            // Only the image was slow: the next refresh finds out if the player really hangs.
+            retryDates[player] = nil
             return
         }
         coverTries = 0

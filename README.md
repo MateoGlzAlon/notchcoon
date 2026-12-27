@@ -1,4 +1,4 @@
-<img src="Assets/logo.svg" width="128" alt="Notchcoon logo: a raccoon under a notch">
+<p align="center"><img src="Assets/logo.svg" width="128" alt="Notchcoon logo: a raccoon under a notch"></p>
 
 # Notchcoon
 

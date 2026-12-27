@@ -79,7 +79,6 @@ nonisolated struct MetricDetails: Equatable {
             let minutes = values?["TimeRemaining"] as? Int
             let isCharging = values?["IsCharging"] as? Bool ?? false
             let isPluggedIn = values?["ExternalConnected"] as? Bool ?? false
-            let health = values?["MaxCapacity"] as? Int
             // Negative while it empties.
             let watts = (values?["Amperage"] as? NSNumber).flatMap { amperes in
                 (values?["Voltage"] as? NSNumber).map { abs(Double(amperes.int64Value) * $0.doubleValue) / 1e6 }
@@ -88,12 +87,20 @@ nonisolated struct MetricDetails: Equatable {
                 // 65535 while macOS works it out.
                 (isCharging ? "Full in" : "Time left"): isPluggedIn && !isCharging ? nil : minutes.map { $0 > 0 && $0 < 65535 ? time(seconds: Double($0 * 60)) : "Calculating…" },
                 (isCharging ? "Charging with" : "Using"): isPluggedIn && !isCharging ? nil : watts.map { "\($0.formatted(.number.precision(.fractionLength(1)))) W" },
-                // Intel Macs give it in another unit.
-                "Health": health.flatMap { $0 <= 100 ? "\($0) %" : nil },
+                "Health": health(of: values),
                 "Charge cycles": (values?["CycleCount"] as? Int).map { "\($0)" },
                 "Adapter": isPluggedIn ? ((values?["AdapterDetails"] as? [String: Any])?["Watts"] as? Int).map { "\($0) W" } : nil,
             ]))
         }
+    }
+
+    /// What it can hold now, of what it held when new. Not `MaxCapacity`, which is always 100 on Apple silicon.
+    static func health(of battery: [String: Any]?) -> String? {
+        let data = battery?["BatteryData"] as? [String: Any]
+        // Some Macs keep them one level up.
+        func capacity(_ key: String) -> Int? { (data?[key] ?? battery?[key]) as? Int }
+        guard let now = capacity("NominalChargeCapacity"), let new = capacity("DesignCapacity"), new > 0 else { return nil }
+        return "\(min(100, Int((Double(now) / Double(new) * 100).rounded()))) %"
     }
 
     /// Adds up the processes with the same name. Each line is a number and a name.

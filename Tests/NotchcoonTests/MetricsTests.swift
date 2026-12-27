@@ -27,6 +27,12 @@ struct MetricsTests {
         #expect(top.map(\.name) == ["Web Helper", "cmux"] && top.map(\.value) == [2.5, 2])
     }
 
+    @Test func batteryHealthIsNotAlwaysFull() {
+        #expect(MetricDetails.health(of: ["MaxCapacity": 100, "BatteryData": ["NominalChargeCapacity": 4608, "DesignCapacity": 5760]]) == "80 %")
+        #expect(MetricDetails.health(of: ["NominalChargeCapacity": 5896, "DesignCapacity": 5760]) == "100 %")
+        #expect(MetricDetails.health(of: ["MaxCapacity": 100]) == nil)
+    }
+
     @Test(arguments: [Metrics.Kind.cpu, .gpu, .memory, .disk, .network, .battery]) func detailsHaveDifferentNames(kind: Metrics.Kind) async {
         let details = await MetricDetails.load(kind)
         #expect(Set(details.facts.map(\.name)).count == details.facts.count)

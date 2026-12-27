@@ -3,6 +3,8 @@ import SwiftUI
 struct ToolsView: View {
     let countdown: Countdown
     let keepAwake: KeepAwake
+    /// Remembers the last one chosen.
+    @AppStorage("customTimerMinutes") private var customMinutes = 10
 
     var body: some View {
         VStack(spacing: sized(12)) {
@@ -32,7 +34,19 @@ struct ToolsView: View {
         switch countdown.state {
         case .idle:
             VStack(alignment: .leading, spacing: sized(10)) {
-                Text("Timer").font(.ui(13, .semibold))
+                HStack(spacing: 2) {
+                    Text("Timer").font(.ui(13, .semibold))
+                    Spacer()
+                    // Buttons and not a text field, which would take the keyboard from the app in use.
+                    // Holding one goes faster.
+                    IconButton("Shorter", symbol: "minus") { customMinutes = Countdown.step(customMinutes, up: false) }.buttonRepeatBehavior(.enabled)
+                    Text(Countdown.text(minutes: customMinutes))
+                        .font(.ui(13, .medium)).monospacedDigit().frame(minWidth: sized(76))
+                    IconButton("Longer", symbol: "plus") { customMinutes = Countdown.step(customMinutes, up: true) }.buttonRepeatBehavior(.enabled)
+                    Button("Start") { countdown.start(.seconds(customMinutes * 60)) }
+                        .buttonStyle(.bordered).buttonBorderShape(.capsule)
+                        .padding(.leading, 6)
+                }
                 HStack(spacing: 8) {
                     ForEach([5, 15, 25, 45], id: \.self) { minutes in
                         Button { countdown.start(.seconds(minutes * 60)) } label: {

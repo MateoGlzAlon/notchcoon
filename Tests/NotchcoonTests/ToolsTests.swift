@@ -3,6 +3,16 @@ import Testing
 @testable import Notchcoon
 
 struct ToolsTests {
+    @Test func customTimerStepsUpAndDownThroughTheSameLengths() {
+        var up = [1]
+        while let last = up.last, Countdown.step(last, up: true) != last { up.append(Countdown.step(last, up: true)) }
+        #expect(up.prefix(12) == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20] && up.contains(60) && up.contains(75) && up.last == 600)
+        var down = [600]
+        while let last = down.last, Countdown.step(last, up: false) != last { down.append(Countdown.step(last, up: false)) }
+        #expect(down == up.reversed())
+        #expect([10, 60, 75].map(Countdown.text) == ["10 min", "1 h", "1 h 15 min"])
+    }
+
     @Test(.timeLimit(.minutes(1))) func timerEndsOnceAndCanBeReplacedOrCancelled() async throws {
         let countdown = Countdown()
         var states: [Countdown.State] = []

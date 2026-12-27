@@ -5,7 +5,7 @@ final class Coonie {
     private var window: NSWindow?
     private var task: Task<Void, Never>?
     private let raccoon = Raccoon()
-    /// In screen coordinates, so she stays where she is when the Dock changes.
+    /// In screen coordinates, so he stays where he is when the Dock changes.
     private var x: CGFloat?
     /// Points per second.
     private static let speed = 34.0
@@ -44,7 +44,7 @@ final class Coonie {
             }
             let isTired = Int.random(in: 0..<4) == 0
             raccoon.rest(at: end - track.minX, isAsleep: isTired)
-            try? await Task.sleep(for: .seconds(isTired ? .random(in: 20...40) : Double.random(in: 3...9)))
+            try? await Task.sleep(for: .seconds(isTired ? .random(in: 20...40) : Double.random(in: 3...Raccoon.longestRest)))
         }
     }
 
@@ -62,7 +62,7 @@ final class Coonie {
 
     private func makeWindow() -> NSWindow {
         let window = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        // In front of the Dock, whose magnified icons would cover her.
+        // In front of the Dock, whose magnified icons would cover him.
         window.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)) + 1)
         window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
         window.isOpaque = false
@@ -82,10 +82,10 @@ final class Coonie {
     }
 }
 
-/// Where she walks.
+/// Where he walks.
 nonisolated enum DockTrack {
     /// macOS does not tell how wide the Dock is without the Accessibility permission. Its icons without the gaps
-    /// between them are a bit less, so she never walks past its ends.
+    /// between them are a bit less, so he never walks past its ends.
     static func frame(screen: CGRect, visible: CGRect, icons: Int, iconSize: CGFloat, height: CGFloat) -> CGRect {
         let width = min(max(CGFloat(icons) * iconSize, 200), screen.width - 40)
         return CGRect(x: screen.midX - width / 2, y: visible.minY, width: width, height: height).integral
@@ -104,12 +104,14 @@ nonisolated enum DockTrack {
     }
 }
 
-/// Drawn facing right, on two legs and with the face of the logo. Core Animation moves her, so she costs the app no work per frame.
+/// Drawn facing right, on two legs and with the face of the logo. Core Animation moves him, so he costs the app no work per frame.
 final class Raccoon {
     static let size = CGSize(width: 68, height: 76)
+    /// In seconds, awake.
+    static let longestRest = 9.0
     let layer = CALayer()
     private let figure = CALayer(), head = CALayer(), tail = CALayer(), sleep = CALayer()
-    private let eyes = CALayer()
+    private let eyes = CALayer(), pupils = CALayer()
     /// The far one first.
     private var legs: [CALayer] = [], arms: [CALayer] = []
 
@@ -207,8 +209,13 @@ final class Raccoon {
         head.addSublayer(shape(mask, fill: Self.dark))
         head.addSublayer(shape(path { $0.addEllipse(in: CGRect(x: 450, y: 690, width: 124, height: 92)) }, fill: Self.dark, stroke: nil))
         for x in [396.0, 628] {
-            eyes.addSublayer(shape(path { $0.addEllipse(in: CGRect(x: x - 46, y: 522, width: 92, height: 92)) }, fill: Self.light, stroke: nil))
+            eyes.addSublayer(shape(path { $0.addEllipse(in: CGRect(x: x - 60, y: 502, width: 120, height: 132)) }, fill: Self.light, stroke: nil))
+            // Looking ahead, with two glints of light.
+            pupils.addSublayer(shape(path { $0.addEllipse(in: CGRect(x: x - 28, y: 522, width: 80, height: 100)) }, fill: Self.dark, stroke: nil))
+            pupils.addSublayer(shape(path { $0.addEllipse(in: CGRect(x: x + 10, y: 534, width: 34, height: 36)) }, fill: Self.light, stroke: nil))
+            pupils.addSublayer(shape(path { $0.addEllipse(in: CGRect(x: x - 12, y: 588, width: 18, height: 18)) }, fill: Self.light, stroke: nil))
         }
+        eyes.addSublayer(pupils)
         hinge(eyes, x: 34, y: point(512, 568).applying(logo).y)
         head.addSublayer(eyes)
         hinge(head, x: 34, y: 28)
@@ -243,6 +250,7 @@ final class Raccoon {
         swing(head, -0.07, 0.07, step, for: duration)
         swing(figure, -0.05, 0.05, step, for: duration)
         swing(figure, 0, 3, step / 2, for: duration, "position.y")
+        blink(for: duration)
         let move = CABasicAnimation(keyPath: "position.x")
         (move.fromValue, move.toValue, move.duration) = (start, end, duration)
         layer.add(move, forKey: "walk")
@@ -251,14 +259,33 @@ final class Raccoon {
     func rest(at x: CGFloat, isAsleep: Bool) {
         pose(at: x, isAsleep: isAsleep)
         guard !isAsleep, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
-        let blink = CAKeyframeAnimation(keyPath: "transform.scale.y")
-        (blink.values, blink.keyTimes, blink.duration) = ([1, 1, 0.1, 1, 0.1, 1], [0, 0.7, 0.76, 0.82, 0.88, 1], 2)
-        eyes.add(blink, forKey: "blink")
-        // Sometimes she says hello.
+        blink(for: Self.longestRest)
+        // Looks behind, ahead and up, and stays a while on each.
+        let glance = CAKeyframeAnimation(keyPath: "position")
+        glance.values = [(0, 0), (0, 0), (-2, 0), (-2, 0), (0.4, 0.8), (0.4, 0.8), (-1.4, -0.6), (-1.4, -0.6), (0, 0), (0, 0)].map { CGPoint(x: $0.0, y: $0.1) }
+        glance.keyTimes = [0, 0.12, 0.14, 0.34, 0.36, 0.6, 0.62, 0.84, 0.86, 1]
+        glance.duration = Self.longestRest
+        pupils.add(glance, forKey: "glance")
+        // Sometimes he says hello.
         guard Bool.random() else { return }
         let wave = CAKeyframeAnimation(keyPath: "transform.rotation.z")
         (wave.values, wave.duration) = ([0, -2, -1.4, -2, -1.4, -2, 0], 1.8)
         arms[1].add(wave, forKey: "wave")
+    }
+
+    /// Now and then, and sometimes twice in a row.
+    private func blink(for duration: TimeInterval) {
+        var times = [0.0], values = [1.0], time = Double.random(in: 0.4...1.5)
+        while time < duration - 0.2 {
+            times += [time, time + 0.07, time + 0.16]
+            values += [1, 0.08, 1]
+            time += Int.random(in: 0..<3) == 0 ? 0.28 : .random(in: 1.6...4)
+        }
+        times.append(duration)
+        values.append(1)
+        let blink = CAKeyframeAnimation(keyPath: "transform.scale.y")
+        (blink.values, blink.keyTimes, blink.duration) = (values, times.map { NSNumber(value: $0 / duration) }, duration)
+        eyes.add(blink, forKey: "blink")
     }
 
     private func swing(_ part: CALayer, _ from: Double, _ to: Double, _ time: Double, for duration: Double, _ key: String = "transform.rotation.z") {
@@ -273,11 +300,12 @@ final class Raccoon {
     private func pose(at x: CGFloat, isAsleep: Bool) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        ([layer, figure, head, tail, eyes] + legs + arms).forEach { $0.removeAllAnimations() }
+        ([layer, figure, head, tail, eyes, pupils] + legs + arms).forEach { $0.removeAllAnimations() }
         layer.position = CGPoint(x: x, y: 0)
         // Sitting, the legs disappear under the edge of the window.
         figure.position.y = isAsleep ? -15 : 0
         head.transform = CATransform3DMakeRotation(isAsleep ? -0.12 : 0, 0, 0, 1)
+        pupils.isHidden = isAsleep
         eyes.transform = CATransform3DMakeScale(1, isAsleep ? 0.15 : 1, 1)
         sleep.isHidden = !isAsleep
         CATransaction.commit()

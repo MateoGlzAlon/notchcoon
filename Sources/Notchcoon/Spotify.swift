@@ -175,6 +175,8 @@ final class Spotify {
             retryDates[player] = nil
             return
         }
+        // None while it loads, so the next refresh does not ask again.
+        let triesLeft = coverTries - 1
         coverTries = 0
         guard let url = track.artwork else { return setCover(nil) }
         Task {
@@ -182,7 +184,7 @@ final class Spotify {
             guard coverKey == key else { return }
             setCover(data)
             // Tried again on the next refresh.
-            if cover == nil { coverTries = 1 }
+            if cover == nil { coverTries = triesLeft }
         }
     }
 

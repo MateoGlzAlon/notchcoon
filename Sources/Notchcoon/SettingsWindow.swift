@@ -83,8 +83,10 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     /// Access may have been given in System Settings.
     func windowDidBecomeKey(_ notification: Notification) { meetings.refresh() }
 
-    /// Clicking anywhere else closes it, except in Connections, and the notch folds with it.
-    func windowDidResignKey(_ notification: Notification) { if !isConnecting { window?.close() } }
+    /// Clicking anywhere else closes it, except in Connections, and the notch folds with it. Changes that are not saved would be lost, so then it stays.
+    func windowDidResignKey(_ notification: Notification) {
+        if !isConnecting, !Preferences.shared.hasChanges, !loginItem.hasChanges { window?.close() }
+    }
 
     /// Whatever was not saved goes back to how it was.
     func windowWillClose(_ notification: Notification) {
@@ -110,6 +112,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         // Above the panel, which can overlap it on small screens.
         window.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 2)
         window.hidesOnDeactivate = false
+        window.allowsToolTipsWhenApplicationIsInactive = true
         window.canHide = false
         window.isReleasedWhenClosed = false
         window.delegate = self

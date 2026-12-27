@@ -27,8 +27,6 @@ struct CalendarSettings: View {
                 Text("Google, Outlook and others")
                 Text("Calendars added there show up here")
             }
-            // Access may have been given in System Settings.
-            .onAppear(perform: meetings.refresh)
             if !preferences.showsMeetings || !preferences.showsClock {
                 Text("Meetings are off in General").foregroundStyle(.secondary)
             }

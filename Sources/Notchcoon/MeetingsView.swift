@@ -5,33 +5,29 @@ struct MeetingsView: View {
     let meetings: Meetings
 
     var body: some View {
-        Group {
-            switch meetings.access {
-            case .notAsked:
-                Notice(text: "Shows your next meetings", action: ("Allow calendar", meetings.requestAccess))
-            case .denied:
-                Notice(text: "No calendar access",
-                       action: ("Open Settings", { openPrivacySettings("Privacy_Calendars") }))
-            case .allowed where meetings.upcoming.isEmpty:
-                Notice(text: "No more meetings today")
-            case .allowed:
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Next meetings").font(.ui(13, .semibold))
-                        .padding(.horizontal, 6)
-                        .frame(height: 22)
-                    TimelineView(.everyMinute) { context in
-                        ScrollView {
-                            LazyVStack(spacing: 4) {
-                                ForEach(meetings.upcoming) { MeetingRow(meeting: $0, date: context.date) }
-                            }
+        switch meetings.access {
+        case .notAsked:
+            Notice(text: "Shows your next meetings", action: ("Allow calendar", meetings.requestAccess))
+        case .denied:
+            Notice(text: "No calendar access",
+                   action: ("Open Settings", { openPrivacySettings("Privacy_Calendars") }))
+        case .allowed where meetings.upcoming.isEmpty:
+            Notice(text: "No more meetings today")
+        case .allowed:
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Next meetings").font(.ui(13, .semibold))
+                    .padding(.horizontal, 6)
+                    .frame(height: 22)
+                TimelineView(.everyMinute) { context in
+                    ScrollView {
+                        LazyVStack(spacing: 4) {
+                            ForEach(meetings.upcoming) { MeetingRow(meeting: $0, date: context.date) }
                         }
-                        .scrollIndicators(.never)
                     }
+                    .scrollIndicators(.never)
                 }
             }
         }
-        // Access may have been given in System Settings.
-        .onAppear(perform: meetings.refresh)
     }
 }
 

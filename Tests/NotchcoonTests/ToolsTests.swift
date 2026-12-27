@@ -10,8 +10,8 @@ struct ToolsTests {
         func seconds(_ text: String, _ kind: ExactTime.Kind, _ cycle: Locale.HourCycle = .zeroToTwentyThree) -> Double? {
             ExactTime.end(text, as: kind, from: now, calendar: calendar, hourCycle: cycle)?.timeIntervalSince(now)
         }
-        for (text, minutes) in [("25", 25.0), (" 1h 20m ", 80), ("1h20", nil), ("2 hours", 120), ("90s", 1.5), ("1 min 30 sec", 1.5),
-                                ("", nil), ("0", nil), ("soon", nil), ("-5", nil), ("99h", nil)] as [(String, Double?)] {
+        for (text, minutes) in [("00:05:00", 5.0), ("01:20:00", 80), ("00:01:30", 1.5), ("00:90:00", 90), ("24:00:00", 1440),
+                                ("", nil), ("00:00:00", nil), ("soon", nil), ("99:00:00", nil)] as [(String, Double?)] {
             #expect(seconds(text, .length) == minutes.map { $0 * 60 }, "\(text)")
         }
         for (text, minutes) in [("20:45", 40), ("8:45 pm", 40), ("9pm", 55), ("20.45", 40), ("07:05", 660), ("7 am", 655), ("20:05", 1440),
@@ -22,11 +22,18 @@ struct ToolsTests {
         func hours(_ text: String, _ kind: ExactTime.Kind) -> Double? {
             ExactTime.end(text, as: kind, from: now, calendar: calendar, hourCycle: .zeroToTwentyThree).map { $0.timeIntervalSince(now) / 3600 }
         }
-        #expect(hours("3h", .length) == 3 && hours("18:30", .length) == nil)
         #expect(hours("3h", .clock) == nil && hours("22:05", .clock) == 2 && hours("6", .clock).map { $0 > 9 } == true)
         // The next one on a 12-hour clock, not tomorrow morning's.
         let evening = seconds("8:45", .clock, .oneToTwelve)
         #expect(evening == 2400)
+    }
+
+    @Test func lengthsFillFromTheRight() {
+        // Each one is what the field holds just after a key.
+        for (typed, shown) in [("5", "00:00:05"), ("00:00:050", "00:00:50"), ("00:00:500", "00:05:00"), ("000500", "00:05:00"),
+                               ("00:05:0", "00:00:50"), ("00:00:0", ""), ("0", ""), ("00:05:00x", "00:05:00"), ("12:34:567", "12:34:56")] {
+            #expect(ExactTime.masked(typed) == shown, "\(typed)")
+        }
     }
 
     @Test(.timeLimit(.minutes(1))) func timerEndsOnceAndCanBeReplacedOrCancelled() async throws {

@@ -1,13 +1,13 @@
 import SwiftUI
 
-/// Reads what is typed as an exact time: a length ("25", "1h 20m", "90s") or the time of a clock ("17:45", "5:45 pm").
+/// Reads what is typed as an exact time: a length ("00:05:00") or the time of a clock ("17:45", "5:45 pm").
 nonisolated enum ExactTime {
     enum Kind {
         case length, clock
 
         var example: String {
             switch self {
-            case .length: "3h, 1h 20m or 47 min"
+            case .length: "__:__:__"
             case .clock: "18:30"
             }
         }
@@ -24,12 +24,18 @@ nonisolated enum ExactTime {
         return end
     }
 
-    /// In seconds. A number alone is minutes.
+    /// What is typed as a length, always as 00:05:00. It fills from the right, so 500 is five minutes. Empty without any digit but zeros.
+    static func masked(_ text: String) -> String {
+        let digits = text.filter { ("0"..."9").contains($0) }.drop { $0 == "0" }.prefix(6)
+        guard !digits.isEmpty else { return "" }
+        let all = Array(String(repeating: "0", count: 6 - digits.count) + digits)
+        return [all[0...1], all[2...3], all[4...5]].map { String($0) }.joined(separator: ":")
+    }
+
+    /// In seconds.
     private static func length(_ text: String) -> TimeInterval? {
-        if text.count <= 4, let minutes = Int(text), text.allSatisfy(\.isASCII) { return TimeInterval(minutes * 60) }
-        guard !text.isEmpty, let match = text.wholeMatch(of: #/(?:(\d{1,2})\s*h(?:ours?|rs?)?)?\s*(?:(\d{1,4})\s*m(?:in(?:utes?|s)?)?)?\s*(?:(\d{1,5})\s*s(?:ec(?:onds?|s)?)?)?/#) else { return nil }
-        let (hours, minutes, seconds) = (match.1.flatMap { Int($0) }, match.2.flatMap { Int($0) }, match.3.flatMap { Int($0) })
-        return TimeInterval((hours ?? 0) * 3600 + (minutes ?? 0) * 60 + (seconds ?? 0))
+        let parts = masked(text).split(separator: ":").compactMap { Double($0) }
+        return parts.count == 3 ? parts[0] * 3600 + parts[1] * 60 + parts[2] : nil
     }
 
     /// The next time a clock shows it, today or tomorrow.
@@ -66,10 +72,11 @@ struct TimeField: View {
                 if !keyboard.time.isEmpty {
                     Text(end.map { "Ends at \(ClockText.time($0))" } ?? "Not a time").font(.ui(10)).dimmed().lineLimit(1).fixedSize()
                 }
-                TextField("Exact time", text: $keyboard.time, prompt: Text(kind.example).foregroundStyle(.foreground.opacity(Style.dimmedOpacity)))
+                TextField(kind == .length ? "Hours, minutes and seconds" : "Exact time", text: $keyboard.time, prompt: Text(kind.example).foregroundStyle(.foreground.opacity(Style.dimmedOpacity)))
                     .textFieldStyle(.plain)
-                    .font(.ui(12))
+                    .font(.ui(12)).monospacedDigit()
                     .focused($isFocused)
+                    .onChange(of: keyboard.time) { if kind == .length { keyboard.time = ExactTime.masked(keyboard.time) } }
                     .padding(.horizontal, 10).padding(.vertical, 5)
                     .background(.foreground.opacity(0.1), in: .capsule)
                     .frame(width: sized(150))

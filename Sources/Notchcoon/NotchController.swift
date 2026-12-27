@@ -34,6 +34,7 @@ private final class NotchPanel: NSPanel {
 
 private final class NotchHostingView: NSHostingView<NotchView> {
     var onEnter: () -> Void = {}
+    var onExit: () -> Void = {}
     /// Whether files dragged over the notch are welcome. It also opens the panel, because a drag sends no `mouseEntered`.
     var onFilesEnter: () -> Bool = { false }
     var onFilesDrop: ([URL]) -> Void = { _ in }
@@ -60,6 +61,11 @@ private final class NotchHostingView: NSHostingView<NotchView> {
     override func mouseEntered(with event: NSEvent) {
         super.mouseEntered(with: event)
         onEnter()
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        onExit()
     }
 }
 
@@ -193,6 +199,7 @@ final class NotchController {
         view.sizingOptions = []
         view.safeAreaRegions = []
         view.onEnter = { [weak self] in self?.openIfHovered() }
+        view.onExit = { [weak self] in self?.forgetStayingClosed() }
         view.onFilesEnter = { [weak self] in self?.welcomeFiles() ?? false }
         view.onFilesDrop = { [weak self] in self?.shelf.add($0) }
         view.registerForDraggedTypes([.fileURL])
@@ -210,9 +217,16 @@ final class NotchController {
         return true
     }
 
+    private var isHovered: Bool { layout.map { NotchLayout.contains(NSEvent.mouseLocation, in: closedFrame($0)) } ?? false }
+
+    /// The pointer also "enters" when the window changes size under it, so `staysClosed` counts here too.
     private func openIfHovered() {
-        guard let layout, NotchLayout.contains(NSEvent.mouseLocation, in: closedFrame(layout)) else { return }
-        open(hovered: true)
+        if isHovered, !staysClosed { open(hovered: true) }
+    }
+
+    /// Only once the pointer has really left the notch, not when the window changes size under it.
+    private func forgetStayingClosed() {
+        if !isHovered { staysClosed = false }
     }
 
     func open(hovered: Bool = false) {
@@ -268,7 +282,8 @@ final class NotchController {
             await waitForAnimation()
             guard !Task.isCancelled, let panel, let layout else { return }
             panel.setFrame(closedFrame(layout), display: true)
-            if !staysClosed { openIfHovered() }
+            forgetStayingClosed()
+            openIfHovered()
         }]
     }
 

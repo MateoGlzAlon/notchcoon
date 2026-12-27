@@ -58,7 +58,7 @@ To update it, run `make update`. It closes Notchcoon, so the clipboard history i
 | See today's meetings and join them | Click the time |
 | Start a timer | Click the timer icon, then a length. **Custom** takes any length (`25`, `1h 20m`, `90s`), and **Until an exact time** takes the hour it ends (`17:45`) |
 | Stop the Mac from sleeping | Click the cup, then **15 min**, **30 min**, **45 min** or **1 hour**. **Custom** takes any length (`3h`, `47`), and **Until an exact time** takes the hour it ends (`18:30`) |
-| See how busy the Mac is | Click the gauge: CPU, GPU, memory, disk, network and battery |
+| See how busy the Mac is | Click the gauge: CPU, GPU, memory, disk, network and battery. Click one for more details, like the apps that use the most CPU or memory |
 | Keep files at hand | Drag them onto the notch |
 | See the full forecast | Click the weather |
 | Change the settings | Click the gear |

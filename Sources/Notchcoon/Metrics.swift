@@ -14,7 +14,11 @@ final class Metrics {
     /// Bytes per second.
     private(set) var network: Traffic?
     private(set) var battery: Battery?
+    /// The one shown on its own, with its details.
+    var selected: Kind? { didSet { details = MetricDetails() } }
+    private(set) var details = MetricDetails()
 
+    nonisolated enum Kind { case cpu, gpu, memory, disk, network, battery }
     nonisolated struct Amount: Equatable {
         let used, total: Int64
         var fraction: Double { total > 0 ? Double(used) / Double(total) : 0 }
@@ -25,7 +29,7 @@ final class Metrics {
     /// Until its task is cancelled.
     func watch() async {
         // The last ones are from the previous time it was open.
-        (cpu, network) = (nil, nil)
+        (cpu, network, selected) = (nil, nil, nil)
         var ticks = System.cpuTicks(), counters = System.networkCounters(), time = ContinuousClock.now
         (gpu, memory, battery) = (System.gpu(), System.memory(), System.battery())
         disk = await System.disk()
@@ -39,6 +43,16 @@ final class Metrics {
             network = Self.traffic(from: counters, to: newCounters, seconds: (now - time) / .seconds(1))
             (ticks, counters, time) = (newTicks, newCounters, now)
             (gpu, memory, battery) = (System.gpu(), System.memory(), System.battery())
+        }
+    }
+
+    /// Until its task is cancelled.
+    func watchDetails(of kind: Kind) async {
+        while !Task.isCancelled {
+            let new = await MetricDetails.load(kind)
+            guard !Task.isCancelled else { return }
+            details = new
+            try? await Task.sleep(for: .seconds(2))
         }
     }
 
@@ -82,16 +96,21 @@ nonisolated enum System {
         return Ticks(busy: ticks.0 &+ ticks.1 &+ ticks.3, idle: ticks.2)
     }
 
-    /// Counted like Activity Monitor: apps, wired and compressed, without the files macOS keeps at hand.
-    static func memory() -> Metrics.Amount? {
+    static func vmStatistics() -> vm_statistics64? {
         var info = vm_statistics64()
         var count = mach_msg_type_number_t(MemoryLayout.size(ofValue: info) / MemoryLayout<integer_t>.size)
         let result = withUnsafeMutablePointer(to: &info) {
             $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { host_statistics64(host, HOST_VM_INFO64, $0, &count) }
         }
-        guard result == KERN_SUCCESS else { return nil }
-        let apps = max(0, Int64(info.internal_page_count) - Int64(info.purgeable_count))
-        let pages = apps + Int64(info.wire_count) + Int64(info.compressor_page_count)
+        return result == KERN_SUCCESS ? info : nil
+    }
+
+    static func appPages(_ info: vm_statistics64) -> Int64 { max(0, Int64(info.internal_page_count) - Int64(info.purgeable_count)) }
+
+    /// Counted like Activity Monitor: apps, wired and compressed, without the files macOS keeps at hand.
+    static func memory() -> Metrics.Amount? {
+        guard let info = vmStatistics() else { return nil }
+        let pages = appPages(info) + Int64(info.wire_count) + Int64(info.compressor_page_count)
         return Metrics.Amount(used: pages * Int64(getpagesize()), total: Int64(ProcessInfo.processInfo.physicalMemory))
     }
 

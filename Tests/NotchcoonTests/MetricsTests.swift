@@ -21,4 +21,15 @@ struct MetricsTests {
         #expect(disk.used > 0 && disk.used < disk.total)
         #expect(System.cpuTicks() != nil)
     }
+
+    @Test func addsUpTheProcessesOfAnApp() {
+        let top = MetricDetails.top("  1.5 Web Helper\n 2.0 cmux\n  1.0 Web Helper\n 0.0 idle\nnoise\n", count: 2)
+        #expect(top.map(\.name) == ["Web Helper", "cmux"] && top.map(\.value) == [2.5, 2])
+    }
+
+    @Test(arguments: [Metrics.Kind.cpu, .gpu, .memory, .disk, .network, .battery]) func detailsHaveDifferentNames(kind: Metrics.Kind) async {
+        let details = await MetricDetails.load(kind)
+        #expect(Set(details.facts.map(\.name)).count == details.facts.count)
+        if kind == .cpu || kind == .memory { #expect(!details.facts.isEmpty && !details.apps.isEmpty) }
+    }
 }

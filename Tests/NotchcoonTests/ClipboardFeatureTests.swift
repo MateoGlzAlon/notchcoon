@@ -105,6 +105,12 @@ struct ClipboardFeatureTests {
         #expect(texts(history.items(matching: "")) == ["tea", "image", "CAFE", "Café con leche"])
     }
 
+    @Test func searchesOnlyTheStartOfHugeTexts() throws {
+        let filler = String(repeating: "x", count: ClipboardHistory.searchedLength)
+        let history = try history("start " + filler + " end")
+        #expect(history.items(matching: "start").count == 1 && history.items(matching: "end").isEmpty)
+    }
+
     @Test(arguments: [
         "https://example.com", "http://localhost:3000/a?b=c#d", " \nHTTPS://Example.com/path\n", "https://example.com/a%20b",
     ])

@@ -2,7 +2,7 @@
 
 # Notchcoon
 
-Notchcoon turns the notch of your MacBook into something useful. Move the pointer over it and a panel opens with your music, the weather, your next meetings, a timer, your files at hand, and the last things you copied.
+Notchcoon turns the notch of your MacBook into something useful. Move the pointer over it and a panel opens with your music, the weather, your next meetings, your to-dos, a timer, your files at hand, the last things you copied, and how busy your Mac is. It can also keep the Mac awake.
 
 ![Open panel with weather, music, date and time, the next meeting, the clipboard, and Coonie the raccoon in the top bar](Assets/open.png)
 
@@ -54,12 +54,13 @@ To update it, run `make update`. It closes Notchcoon, so the clipboard history i
 | Open the panel | Move the pointer over the notch |
 | Close it | Move the pointer away |
 | Open or close it without the mouse | Press ⌃⌥N, or open Notchcoon again, for example from Spotlight |
+| See what an icon does | Leave the pointer on it for a moment |
 | Play, pause or change song | Use the buttons next to the cover |
 | Move through the song | Drag the bar under its title |
 | Go to the music app | Click the cover |
 | See today's meetings and join them | Click the time |
-| Start a timer | Click the hourglass, then a length. **Custom** takes hours, minutes and seconds (type `500` for `00:05:00`), and **Until an exact time** takes the hour it ends (`17:45`) |
-| Stop the Mac from sleeping | Click the sun, then **15 min**, **30 min**, **45 min** or **1 hour**. **Custom** takes hours, minutes and seconds (type `30000` for `03:00:00`), and **Until an exact time** takes the hour it ends (`18:30`) |
+| Start a timer | Click the hourglass, then a length. **Custom** takes hours, minutes and seconds (type `500` for `00:05:00`), and **Until an exact time** takes the time it ends (`17:45` or `1745`). When it ends, a sound plays and the panel opens |
+| Stop the Mac from sleeping | Click the sun, then **15 min**, **30 min**, **45 min** or **1 hour**. **Custom** takes hours, minutes and seconds (type `30000` for `03:00:00`), and **Until an exact time** takes the time it ends (`18:30` or `1830`) |
 | See how busy the Mac is | Click the bars: CPU, GPU, memory, disk, network and battery. Click one for its chart and more details, like the apps that use the most CPU or memory |
 | Write down what you have to do | Click the checklist, then **+** |
 | Keep files at hand | Drag them onto the notch |

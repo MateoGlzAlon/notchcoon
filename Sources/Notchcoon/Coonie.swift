@@ -1,6 +1,6 @@
 import AppKit
 
-/// Coonie, the raccoon that walks along the top of the Dock.
+/// Coonie, the raccoon that walks inside the Dock, in front of its icons.
 final class Coonie {
     private var window: NSWindow?
     private var task: Task<Void, Never>?
@@ -31,7 +31,7 @@ final class Coonie {
     private func live() async {
         while !Task.isCancelled {
             guard let track = placeWindow() else { return }
-            let range = track.minX...(track.maxX - Raccoon.size.width)
+            let range = track.minX...(track.maxX - track.height * Raccoon.size.width / Raccoon.size.height)
             let start = min(max(x ?? .random(in: range), range.lowerBound), range.upperBound)
             let end = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? start : CGFloat.random(in: range)
             x = end
@@ -56,6 +56,7 @@ final class Coonie {
         let window = window ?? makeWindow()
         self.window = window
         if window.frame != track { window.setFrame(track, display: true) }
+        raccoon.setHeight(track.height)
         window.orderFrontRegardless()
         return track
     }
@@ -86,9 +87,13 @@ final class Coonie {
 nonisolated enum DockTrack {
     /// macOS does not tell how wide the Dock is without the Accessibility permission. Its icons without the gaps
     /// between them are a bit less, so he never walks past its ends.
-    static func frame(screen: CGRect, visible: CGRect, icons: Int, iconSize: CGFloat, height: CGFloat) -> CGRect {
+    static func frame(screen: CGRect, visible: CGRect, icons: Int, iconSize: CGFloat) -> CGRect {
+        let dockHeight = visible.minY - screen.minY
+        // As tall as an icon and at the same height. Hidden or on a side, the Dock takes no room: then on the edge of the screen.
+        let isBelow = dockHeight > iconSize / 2
+        let height = isBelow ? min(iconSize, dockHeight * 0.8) : iconSize
         let width = min(max(CGFloat(icons) * iconSize, 200), screen.width - 40)
-        return CGRect(x: screen.midX - width / 2, y: visible.minY, width: width, height: height).integral
+        return CGRect(x: screen.midX - width / 2, y: screen.minY + (isBelow ? (dockHeight - height) / 2 : 0), width: width, height: height).integral
     }
 
     @MainActor static func current(on screen: NSScreen) -> CGRect {
@@ -100,7 +105,7 @@ nonisolated enum DockTrack {
         // Finder is running, but it is not in the list of kept apps. The last one is the Trash.
         let icons = Set(apps).union(running).count + (dock?.array(forKey: "persistent-others")?.count ?? 0) + 1
         let size = dock?.object(forKey: "tilesize") as? Double ?? 48
-        return frame(screen: screen.frame, visible: screen.visibleFrame, icons: icons, iconSize: size, height: Raccoon.size.height)
+        return frame(screen: screen.frame, visible: screen.visibleFrame, icons: icons, iconSize: size)
     }
 }
 
@@ -110,7 +115,7 @@ final class Raccoon {
     /// In seconds, awake.
     static let longestRest = 9.0
     let layer = CALayer()
-    private let figure = CALayer(), head = CALayer(), tail = CALayer(), sleep = CALayer()
+    private let figure = CALayer(), head = CALayer(), tail = CALayer(), tie = CALayer(), sleep = CALayer()
     private let eyes = CALayer(), pupils = CALayer()
     /// The far one first.
     private var legs: [CALayer] = [], arms: [CALayer] = []
@@ -118,7 +123,15 @@ final class Raccoon {
     private static let fur = CGColor(srgbRed: 0.60, green: 0.63, blue: 0.74, alpha: 1)
     private static let shade = CGColor(srgbRed: 0.45, green: 0.47, blue: 0.59, alpha: 1)
     private static let light = CGColor(srgbRed: 0.98, green: 0.97, blue: 0.98, alpha: 1)
+    private static let red = CGColor(srgbRed: 0.90, green: 0.22, blue: 0.27, alpha: 1)
     private static let dark = CGColor(srgbRed: 0.16, green: 0.15, blue: 0.22, alpha: 1)
+
+    func setHeight(_ height: CGFloat) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        layer.setAffineTransform(CGAffineTransform(scaleX: height / Self.size.height, y: height / Self.size.height))
+        CATransaction.commit()
+    }
 
     init() {
         layer.bounds = CGRect(origin: .zero, size: Self.size)
@@ -181,6 +194,16 @@ final class Raccoon {
         body.addSublayer(shape(oval(34, 19, 25, 23), fill: Self.fur))
         body.addSublayer(shape(oval(36, 17, 15, 16), fill: Self.light, stroke: nil))
 
+        func polygon(_ points: (CGFloat, CGFloat)...) -> CGPath {
+            let path = CGMutablePath()
+            path.addLines(between: points.map { CGPoint(x: $0.0, y: $0.1) })
+            path.closeSubpath()
+            return path
+        }
+        tie.addSublayer(shape(polygon((34.5, 24), (37.5, 24), (40.5, 13), (36, 8.5), (31.5, 13)), fill: Self.red))
+        tie.addSublayer(shape(polygon((32.5, 28), (39.5, 28), (38, 23), (34, 23)), fill: Self.red))
+        hinge(tie, x: 36, y: 27)
+
         // The logo, 1024 wide and with the vertical axis pointing down.
         var logo = CGAffineTransform(translationX: 7.4, y: 70.2).scaledBy(x: 0.052, y: -0.052)
         func path(_ build: (CGMutablePath) -> Void) -> CGPath {
@@ -232,8 +255,8 @@ final class Raccoon {
         // Not in the figure, which is mirrored to walk left.
         layer.addSublayer(sleep)
         // On top of the legs.
-        ([tail, body, head] + arms).forEach { $0.position.y += 8 }
-        [tail, arms[0], legs[0], legs[1], body, head, arms[1]].forEach(figure.addSublayer)
+        ([tail, body, tie, head] + arms).forEach { $0.position.y += 8 }
+        [tail, arms[0], legs[0], legs[1], body, tie, head, arms[1]].forEach(figure.addSublayer)
     }
 
     func walk(from start: CGFloat, to end: CGFloat, duration: TimeInterval) {
@@ -246,6 +269,7 @@ final class Raccoon {
             swing(arms[index], 0.7 * direction, -0.7 * direction, step, for: duration)
         }
         swing(tail, -0.15, 0.15, step * 2, for: duration)
+        swing(tie, -0.16, 0.16, step, for: duration)
         // Waddles, with a hop on every step.
         swing(head, -0.07, 0.07, step, for: duration)
         swing(figure, -0.05, 0.05, step, for: duration)
@@ -296,13 +320,14 @@ final class Raccoon {
         part.add(swing, forKey: key)
     }
 
-    /// Standing still, or sitting on the Dock with the eyes closed.
+    /// Standing still, or sitting with the eyes closed.
     private func pose(at x: CGFloat, isAsleep: Bool) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        ([layer, figure, head, tail, eyes, pupils] + legs + arms).forEach { $0.removeAllAnimations() }
+        ([layer, figure, head, tail, tie, eyes, pupils] + legs + arms).forEach { $0.removeAllAnimations() }
         layer.position = CGPoint(x: x, y: 0)
-        // Sitting, the legs disappear under the edge of the window.
+        // Sitting, with the legs stretched out in front.
+        legs.forEach { $0.transform = CATransform3DMakeRotation(isAsleep ? 1.35 : 0, 0, 0, 1) }
         figure.position.y = isAsleep ? -15 : 0
         head.transform = CATransform3DMakeRotation(isAsleep ? -0.12 : 0, 0, 0, 1)
         pupils.isHidden = isAsleep

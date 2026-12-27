@@ -112,7 +112,7 @@ struct NotchView: View {
                     IconButton("Files", symbol: controller.shelf.items.isEmpty ? "tray" : "tray.full", size: 13) { controller.toggle(.shelf) }
                 }
                 if Preferences.shared.showsTimer {
-                    IconButton("Timer", symbol: "timer", size: 13) { controller.toggle(.timer) }
+                    IconButton("Timer", symbol: controller.countdown.state == .finished ? "bell.fill" : "timer", size: 13) { controller.toggle(.timer) }
                 }
                 if Preferences.shared.showsMetrics {
                     IconButton("Mac metrics", symbol: "gauge.with.dots.needle.50percent", size: 13) { controller.toggle(.metrics) }

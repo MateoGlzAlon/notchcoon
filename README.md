@@ -4,7 +4,7 @@
 
 Notchcoon turns the notch of your MacBook into something useful. Move the pointer over it and a panel opens with your music, the weather, your next meetings, a timer, your files at hand, and the last things you copied.
 
-![Open panel with music, weather, date and time, and clipboard](Assets/open.png)
+![Open panel with weather, music, date and time, the next meeting, the clipboard, and Coonie the raccoon in the top bar](Assets/open.png)
 
 While music plays, the closed notch shows the song and the artist:
 

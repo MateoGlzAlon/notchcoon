@@ -54,6 +54,11 @@ struct TodosTests {
             todos.undoRemove()
             #expect(todos.items.count == 3 && Set(todos.items.map(\.id)) == before)
             #expect(Todos(defaults: defaults).items == todos.items)
+            // Deleted one after the other, all come back.
+            todos.remove(todos.items[0])
+            todos.remove(todos.items[0])
+            todos.undoRemove()
+            #expect(Set(todos.items.map(\.id)) == before)
             todos.remove(todos.items[0])
             todos.forgetRemoved()
             todos.undoRemove()

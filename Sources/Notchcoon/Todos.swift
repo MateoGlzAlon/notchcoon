@@ -60,7 +60,7 @@ final class Todos {
     private(set) var items: [Todo] = [] {
         didSet { if let data = try? JSONEncoder().encode(items) { defaults.set(data, forKey: "todos") } }
     }
-    /// The last ones deleted, to bring them back.
+    /// The ones deleted while the list is open, to bring them back.
     private(set) var removed: [Todo] = []
     /// What the form edits. It survives when the panel closes halfway.
     var draft = Todo()
@@ -117,7 +117,7 @@ final class Todos {
     func removeDone() { remove(where: \.isDone) }
 
     private func remove(where isRemoved: (Todo) -> Bool) {
-        removed = items.filter(isRemoved)
+        removed += items.filter(isRemoved)
         items.removeAll(where: isRemoved)
     }
 

@@ -12,7 +12,7 @@ struct TodosView: View {
                     Text("To-dos").font(.ui(13, .semibold))
                     Spacer()
                     if !todos.removed.isEmpty {
-                        headerButton("Undo", help: "Bring back what you just deleted", action: todos.undoRemove)
+                        headerButton("Undo", help: "Bring back what you deleted", action: todos.undoRemove)
                     }
                     if todos.items.contains(where: \.isDone) {
                         headerButton("Clear done", help: "Delete the to-dos that are done", action: todos.removeDone)

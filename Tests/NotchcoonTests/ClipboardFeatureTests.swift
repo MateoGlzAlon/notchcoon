@@ -48,6 +48,23 @@ struct ClipboardFeatureTests {
         #expect(texts(history.items) == [pin, new, "a"])
     }
 
+    @Test func passwordsLeaveAfterAWhile() throws {
+        var history = try history("text")
+        let password = try #require(ClipboardItem(text: "secret", isSecret: true))
+        history.add(password)
+        let end = password.copiedAt + ClipboardHistory.secretLifetime
+        history.removeOldSecrets(at: end - 1)
+        #expect(texts(history.items) == ["secret", "text"])
+        // Pasting it does not give it more time, but pinning it does.
+        history.add(history.items[0])
+        history.togglePin(history.items[0])
+        history.removeOldSecrets(at: end)
+        #expect(texts(history.items) == ["secret", "text"])
+        history.togglePin(history.items[0])
+        history.removeOldSecrets(at: end)
+        #expect(texts(history.items) == ["text"])
+    }
+
     @Test func clearRemovesPins() throws {
         var history = try history("a", pinned: ["a"])
         history.clear()

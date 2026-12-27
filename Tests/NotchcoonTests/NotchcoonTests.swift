@@ -133,3 +133,281 @@ struct ClipboardHistoryTests {
         #expect(pasteboard.types?.contains(concealed) == true)
     }
 }
+
+struct PreferencesTests {
+    @Test func choicesAreRemembered() throws {
+        let suite = "notchcoon-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let first = Preferences(defaults: defaults)
+        #expect(first.size == .medium && first.showsMusic && first.savesClipboard && first.historyLimit == 20)
+        var sizeChanges = 0
+        first.onSizeChange = { sizeChanges += 1 }
+        first.size = .large
+        first.style = try #require(Style.presets.last).style
+        #expect(first.isWide)
+        first.showsWeather = false
+        #expect(!first.isWide)
+        first.showsClock = false
+        first.showsNowPlaying = false
+        first.showsMusic = false
+        first.savesClipboard = false
+        first.showsTimer = false
+        first.showsKeepAwake = false
+        first.showsShelf = false
+        first.showsMetrics = false
+        first.showsTodos = false
+        first.showsCoonie = false
+        first.showsMeetings = false
+        var connectionChanges = 0
+        first.onCalendarsChange = { connectionChanges += 1 }
+        first.onPlayersChange = { connectionChanges += 1 }
+        first.hiddenCalendars = ["work"]
+        first.ignoredPlayers = [.music]
+        #expect(connectionChanges == 2)
+        var shortcutChanges = 0
+        first.onShortcutChange = { shortcutChanges += 1 }
+        first.shortcut = .off
+        #expect(shortcutChanges == 1)
+        #expect(first.weatherSite == .yr)
+        first.weatherSite = .windy
+        var placeChanges = 0
+        first.onPlaceChange = { placeChanges += 1 }
+        first.weatherPlace = Place(name: "Toledo", detail: "Spain", latitude: 39.86, longitude: -4.02)
+        #expect(placeChanges == 1)
+        first.historyLimit = 50
+        #expect(first.hasChanges && first.saved.historyLimit == 20)
+        #expect(!Preferences(defaults: defaults).hasChanges && Preferences(defaults: defaults).size == .medium)
+        first.save()
+        #expect(!first.hasChanges)
+        let second = Preferences(defaults: defaults)
+        // Every setting was changed above, so one that is not saved or read back shows up here.
+        #expect(second.saved == first.saved)
+        second.weatherPlace = nil
+        second.save()
+        #expect(Preferences(defaults: defaults).weatherPlace == nil)
+        // The size, and one column less.
+        #expect(sizeChanges == 2)
+    }
+
+    @Test func discardGoesBackToWhatWasSaved() throws {
+        let suite = "notchcoon-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = Preferences(defaults: defaults)
+        preferences.showsMusic = false
+        preferences.save()
+        preferences.showsMusic = true
+        preferences.style.cornerRadius = 5
+        preferences.size = .small
+        preferences.discard()
+        #expect(!preferences.hasChanges && !preferences.showsMusic)
+        #expect(preferences.style == Style() && preferences.size == .medium)
+    }
+
+    @Test(arguments: Preferences.Size.allCases) func everySizeFitsAroundTheNotch(size: Preferences.Size) throws {
+        // The notch is wider with more space on the display.
+        for notch in [185.0, 208] {
+            let side = (1710 - notch) / 2
+            let layout = try #require(NotchLayout(
+                screen: CGRect(x: 0, y: 0, width: 1710, height: 1107), topInset: 33.5,
+                left: CGRect(x: 0, y: 1073.5, width: side, height: 33.5),
+                right: CGRect(x: side + notch, y: 1073.5, width: side, height: 33.5), scale: size.scale))
+            // Room for four 28 pt buttons, their margins and Coonie on each side of the notch.
+            #expect((layout.expanded.width - layout.notch.width) / 2 > 168)
+        }
+    }
+}
+
+struct StyleTests {
+    @Test func unreadableSavedStyleFallsBackToTheDefault() throws {
+        let suite = "notchcoon-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(Data("nonsense".utf8), forKey: "style")
+        #expect(Preferences(defaults: defaults).style == Style())
+    }
+
+    @Test func styleSavedBeforeAnOptionExistedKeepsTheRest() throws {
+        let style = Style(material: .solid, accent: RGB(0xFF0000), cornerRadius: 12, blendsIntoNotch: false)
+        var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(style)) as? [String: Any])
+        json["blendsIntoNotch"] = nil
+        var expected = style
+        expected.blendsIntoNotch = true
+        #expect(Style(saved: try JSONSerialization.data(withJSONObject: json)) == expected)
+    }
+
+    @Test func coverColorsApplyOnlyWhenAsked() {
+        let red = RGB(0xC02020)
+        var style = Style()
+        #expect(style.resolved(cover: red) == style)
+        style.matchesCover = true
+        #expect(style.resolved(cover: nil) == style)
+        let resolved = style.resolved(cover: red)
+        #expect(resolved.background.red > resolved.background.blue)
+        #expect(!resolved.background.isLight && resolved.text.isLight)
+    }
+
+    @Test func averagesTheCover() throws {
+        let image = NSImage(size: NSSize(width: 64, height: 64), flipped: false) { rect in
+            NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1).setFill()
+            rect.fill()
+            return true
+        }
+        let data = try #require(image.tiffRepresentation)
+        let average = try #require(RGB(averageOf: data))
+        #expect(average.red > 0.85 && average.green < 0.25 && average.blue < 0.25)
+        #expect(RGB(averageOf: Data("broken".utf8)) == nil)
+    }
+
+    /// Glass shows whatever is behind it, so only its own color is checked.
+    @Test(arguments: Style.presets.map(\.style) + [0xFFFF00, 0x00FF00, 0xFFFFFF, 0x4060C0].map {
+        Style(material: .solid, matchesCover: true).resolved(cover: RGB($0))
+    }) func everythingIsReadable(style: Style) {
+        for background in [style.background, style.usesGradient ? style.secondBackground : style.background] {
+            let dimmed = background.mixed(with: style.text, amount: Style.dimmedOpacity)
+            #expect(style.text.contrast(with: background) >= 4.5)
+            #expect(dimmed.contrast(with: background) >= 4.5)
+            #expect(style.accent.contrast(with: background) >= 3)
+        }
+    }
+}
+
+struct ColorEditorTests {
+    @Test(arguments: [0xFF0000, 0x30D158, 0x5E5CE6, 0xFFFFFF, 0x808080] as [UInt32])
+    func wheelPositionLeadsBackToTheColor(hex: UInt32) {
+        let original = HSB(RGB(hex))
+        var picked = original
+        picked.pick(original.position(diameter: 140), diameter: 140)
+        #expect(abs(picked.saturation - original.saturation) < 0.001)
+        let a = picked.rgb, b = RGB(hex)
+        #expect(abs(a.red - b.red) < 0.01 && abs(a.green - b.green) < 0.01 && abs(a.blue - b.blue) < 0.01)
+    }
+
+    @Test func outsideTheWheelIsFullSaturation() {
+        var hsb = HSB(RGB(0xFFFFFF))
+        hsb.pick(CGPoint(x: 500, y: 70), diameter: 140)
+        #expect(hsb.saturation == 1 && hsb.hue == 0)
+    }
+
+    @Test func hueSurvivesGoingThroughBlack() {
+        let editor = ColorEditor()
+        var hsb = HSB(RGB(0x0000FF))
+        hsb.brightness = 0
+        let black = editor.picked(hsb)
+        #expect(black == RGB(0x000000))
+        #expect(editor.hsb(for: black).hue == hsb.hue)
+        #expect(editor.hsb(for: RGB(0xFF0000)).hue != hsb.hue)
+    }
+}
+
+struct ClockTests {
+    @Test func followsTheChosenHours() throws {
+        let zone = try #require(TimeZone(identifier: "Europe/Madrid"))
+        let evening = Date(timeIntervalSince1970: 1_798_311_900)  // 2026-12-26 20:05 in Madrid
+        #expect(ClockText.time(evening, hourCycle: .zeroToTwentyThree, timeZone: zone) == "20:05")
+        #expect(ClockText.time(evening, hourCycle: .oneToTwelve, timeZone: zone) == "8:05")
+        #expect(ClockText.date(evening, timeZone: zone) == "Sat 26 Dec")
+        #expect(ClockText.time(evening - 11 * 3600, hourCycle: .zeroToTwentyThree, timeZone: zone) == "09:05")
+    }
+}
+
+struct LoginItemTests {
+    @Test func isTurnedOnOnlyOnce() throws {
+        let suite = "notchcoon-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var attempts = 0
+        for works in [false, true, true] {
+            LoginItem.turnOnAtFirstLaunch(defaults: defaults) {
+                attempts += 1
+                return works
+            }
+        }
+        // Retried after the failure, and never again after it worked.
+        #expect(attempts == 2)
+    }
+}
+
+struct PlaceTests {
+    @Test func decodesTheSearch() throws {
+        let found = try Place.decode(Data("""
+            {"results":[{"id":1,"name":"Toledo","latitude":39.8581,"longitude":-4.02263,"country":"Spain","admin1":"Castille-La Mancha"},
+                        {"id":2,"name":"Monaco","latitude":43.7,"longitude":7.4}]}
+            """.utf8))
+        #expect(found.map(\.fullName) == ["Toledo, Castille-La Mancha, Spain", "Monaco"])
+        #expect(try Place.decode(Data(#"{"generationtime_ms":0.05}"#.utf8)).isEmpty)
+        #expect(Place.searchURL("A Coruña & más").query(percentEncoded: true)?.contains("name=A%20Coru%C3%B1a%20%26%20m%C3%A1s") == true)
+    }
+}
+
+struct ForecastTests {
+    @Test(arguments: WeatherSite.allCases) func sitesGetOnlyTheRoundedPosition(site: WeatherSite) {
+        let address = site.page(latitude: 40.41678, longitude: -3.70379).absoluteString
+        #expect(address.contains("40.42") && address.contains("-3.70") && !address.contains("40.416"))
+    }
+
+    @Test func decodesOpenMeteo() throws {
+        let json = """
+            {"current":{"time":"2026-12-26T18:45","interval":900,"temperature_2m":8.5,"weather_code":1,"is_day":0},
+             "daily":{"time":["2026-12-26"],"temperature_2m_max":[15.0],"temperature_2m_min":[1.2]}}
+            """
+        let forecast = try JSONDecoder().decode(Forecast.self, from: Data(json.utf8))
+        #expect(forecast.current.temperature_2m == 8.5)
+        #expect(forecast.summary.symbol == "cloud.moon.fill")
+    }
+
+    @Test func sendsRoundedCoordinates() {
+        let url = Forecast.url(latitude: 40.416775, longitude: -3.703790).absoluteString
+        #expect(url.contains("latitude=40.42&longitude=-3.70&"))
+    }
+}
+
+/// Answers for Open-Meteo without using the network, and remembers what was asked.
+private nonisolated final class FakeOpenMeteo: URLProtocol {
+    static let requests = Mutex<[String]>([])
+
+    override class func canInit(with request: URLRequest) -> Bool { request.url?.host == "api.open-meteo.com" }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+    override func startLoading() {
+        let url = request.url!
+        Self.requests.withLock { $0.append(url.absoluteString) }
+        let json = #"{"current":{"temperature_2m":8,"weather_code":0,"is_day":1},"daily":{"temperature_2m_max":[9],"temperature_2m_min":[1]}}"#
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                            cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(json.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
+
+struct WeatherTests {
+    @Test(.timeLimit(.minutes(1))) func chosenCityKeepsThePositionPrivateAndOldForecastsAreHidden() async throws {
+        URLProtocol.registerClass(FakeOpenMeteo.self)
+        defer {
+            URLProtocol.unregisterClass(FakeOpenMeteo.self)
+            Preferences.shared.discard()
+        }
+        Preferences.shared.showsWeather = true
+        Preferences.shared.weatherPlace = Place(name: "Toledo", detail: "Spain", latitude: 39.86, longitude: -4.02)
+        let weather = Weather()
+        // The position arrives after the city was chosen.
+        weather.locationManager(CLLocationManager(), didUpdateLocations: [CLLocation(latitude: 40.42, longitude: -3.70)])
+        weather.refreshIfStale()
+        while !weather.isLoaded { try await Task.sleep(for: .milliseconds(10)) }
+        let requests = FakeOpenMeteo.requests.withLock { $0 }
+        #expect(requests.count == 1 && requests.allSatisfy { $0.contains("latitude=39.86") })
+
+        weather.lastUpdate = .now - 3600
+        weather.refreshIfStale()
+        #expect(weather.isLoaded)
+        while weather.lastUpdate < .now - 60 { try await Task.sleep(for: .milliseconds(10)) }
+        weather.lastUpdate = .now - 4 * 3600
+        weather.refreshIfStale()
+        #expect(!weather.isLoaded)
+    }
+}
+
+private extension Weather {
+    var isLoaded: Bool { if case .loaded = state { true } else { false } }
+}

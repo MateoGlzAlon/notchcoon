@@ -81,6 +81,7 @@ struct TodosTests {
         // Without a time it is not late until the day is over.
         #expect(text(Todo(due: Todo.day(0, after: now, calendar: calendar))) == "Today")
         #expect(text(Todo(due: Todo.day(-1, after: now, calendar: calendar))) == "Late · Fri 25 Dec")
+        #expect(text(Todo(due: Todo.day(6, after: now, calendar: calendar))) == "Fri, 1 Jan 2027")
     }
 
     @Test func sortsAndCountsDays() throws {

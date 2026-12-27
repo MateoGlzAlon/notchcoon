@@ -40,10 +40,10 @@ struct ClockView: View {
 
 /// In English like the rest of the app, but with the 12 or 24 hours chosen in System Settings.
 nonisolated enum ClockText {
-    static func date(_ date: Date, timeZone: TimeZone = .current) -> String {
+    static func date(_ date: Date, showsYear: Bool = false, timeZone: TimeZone = .current) -> String {
         var style = Date.FormatStyle(locale: Locale(identifier: "en_GB"), timeZone: timeZone)
         style = style.weekday(.abbreviated).day().month(.abbreviated)
-        return date.formatted(style)
+        return date.formatted(showsYear ? style.year() : style)
     }
 
     /// `amPM` only shows on a 12-hour clock.

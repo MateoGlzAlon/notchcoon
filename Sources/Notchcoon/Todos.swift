@@ -37,7 +37,8 @@ nonisolated struct Todo: Codable, Identifiable, Equatable {
 
     func dueText(at now: Date, calendar: Calendar = .current, hourCycle: Locale.HourCycle = Locale.current.hourCycle) -> String? {
         guard let due, let days = daysLeft(from: now, calendar: calendar) else { return nil }
-        let day = days == 0 ? "Today" : days == 1 ? "Tomorrow" : ClockText.date(due, timeZone: calendar.timeZone)
+        let isOtherYear = !calendar.isDate(due, equalTo: now, toGranularity: .year)
+        let day = days == 0 ? "Today" : days == 1 ? "Tomorrow" : ClockText.date(due, showsYear: isOtherYear, timeZone: calendar.timeZone)
         let time = hasTime == true ? " " + ClockText.time(due, hourCycle: hourCycle, timeZone: calendar.timeZone) : ""
         return (isLate(at: now, calendar: calendar) ? "Late · " : "") + day + time
     }

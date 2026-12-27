@@ -10,6 +10,8 @@ While music plays, the closed notch shows the song and the artist:
 
 ![Closed notch with the song that is playing](Assets/closed.png)
 
+<sub>Cover in the pictures: [The Slip](https://en.wikipedia.org/wiki/The_Slip_(album)) by Nine Inch Nails, [CC BY-NC-SA 3.0 US](https://creativecommons.org/licenses/by-nc-sa/3.0/us/).</sub>
+
 ## Requirements
 
 - A MacBook with a notch

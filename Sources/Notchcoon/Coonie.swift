@@ -104,12 +104,12 @@ nonisolated enum DockTrack {
     }
 }
 
-/// Drawn facing right, on two legs. Core Animation moves her, so she costs the app no work per frame.
+/// Drawn facing right, on two legs and with the face of the logo. Core Animation moves her, so she costs the app no work per frame.
 final class Raccoon {
     static let size = CGSize(width: 68, height: 76)
     let layer = CALayer()
     private let figure = CALayer(), head = CALayer(), tail = CALayer(), sleep = CALayer()
-    private let openEyes = CALayer(), closedEyes = CALayer()
+    private let eyes = CALayer()
     /// The far one first.
     private var legs: [CALayer] = [], arms: [CALayer] = []
 
@@ -117,7 +117,6 @@ final class Raccoon {
     private static let shade = CGColor(srgbRed: 0.45, green: 0.47, blue: 0.59, alpha: 1)
     private static let light = CGColor(srgbRed: 0.98, green: 0.97, blue: 0.98, alpha: 1)
     private static let dark = CGColor(srgbRed: 0.16, green: 0.15, blue: 0.22, alpha: 1)
-    private static let pink = CGColor(srgbRed: 1, green: 0.62, blue: 0.68, alpha: 1)
 
     init() {
         layer.bounds = CGRect(origin: .zero, size: Self.size)
@@ -180,26 +179,38 @@ final class Raccoon {
         body.addSublayer(shape(oval(34, 19, 25, 23), fill: Self.fur))
         body.addSublayer(shape(oval(36, 17, 15, 16), fill: Self.light, stroke: nil))
 
-        for (x, tilt) in [(19.0, 0.45), (49, -0.45)] {
-            head.addSublayer(shape(oval(x, 57, 12, 15, tilt: tilt), fill: Self.fur))
-            head.addSublayer(shape(oval(x, 56.5, 6, 9, tilt: tilt), fill: Self.pink, stroke: nil))
+        // The logo, 1024 wide and with the vertical axis pointing down.
+        var logo = CGAffineTransform(translationX: 7.4, y: 70.2).scaledBy(x: 0.052, y: -0.052)
+        func path(_ build: (CGMutablePath) -> Void) -> CGPath {
+            let path = CGMutablePath()
+            build(path)
+            return path.copy(using: &logo)!
         }
-        head.addSublayer(shape(oval(34, 43, 44, 32), fill: Self.fur))
-        head.addSublayer(shape(line((34, 57.5), (33, 54), (34.5, 50)), fill: nil, width: 3))
-        for (x, tilt) in [(25.5, 0.45), (44.5, -0.45)] { head.addSublayer(shape(oval(x, 44, 19, 16, tilt: tilt), fill: Self.light, stroke: nil)) }
-        for (x, tilt) in [(25.0, 0.45), (45, -0.45)] { head.addSublayer(shape(oval(x, 42.5, 16.5, 12.5, tilt: tilt), fill: Self.dark, stroke: nil)) }
-        head.addSublayer(shape(oval(35.5, 34.5, 18, 12), fill: Self.light, stroke: nil))
-        for x in [18.0, 51.5] { head.addSublayer(shape(oval(x, 34.5, 6, 3.5), fill: Self.pink, stroke: nil)) }
-        head.addSublayer(shape(oval(36, 38, 6.5, 4.5), fill: Self.dark, stroke: nil))
-        head.addSublayer(shape(line((31.5, 34), (33.5, 31), (36, 34), (38.5, 31), (40.5, 34)), fill: nil, width: 1.3))
-        for x in [27.0, 44] {
-            openEyes.addSublayer(shape(oval(x, 43, 9, 10), fill: Self.light, stroke: nil))
-            openEyes.addSublayer(shape(oval(x + 1, 42.7, 5.6, 7), fill: Self.dark, stroke: nil))
-            openEyes.addSublayer(shape(oval(x + 2, 44.6, 2.2, 2.2), fill: Self.light, stroke: nil))
-            closedEyes.addSublayer(shape(line((x - 3.5, 43), (x, 39.5), (x + 3.5, 43)), fill: nil, stroke: Self.light, width: 1.6))
+        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
+        let face = path {
+            $0.addLines(between: [point(262, 470), point(235, 235), point(430, 325), point(594, 325), point(789, 235), point(762, 470), point(850, 636)])
+            $0.addQuadCurve(to: point(512, 830), control: point(700, 830))
+            $0.addQuadCurve(to: point(174, 636), control: point(324, 830))
+            $0.closeSubpath()
         }
-        hinge(openEyes, x: 35.5, y: 43)
-        [openEyes, closedEyes].forEach(head.addSublayer)
+        let mask = path {
+            $0.move(to: point(208, 640))
+            $0.addQuadCurve(to: point(404, 458), control: point(276, 458))
+            $0.addQuadCurve(to: point(512, 560), control: point(490, 458))
+            $0.addQuadCurve(to: point(620, 458), control: point(534, 458))
+            $0.addQuadCurve(to: point(816, 640), control: point(748, 458))
+            $0.addQuadCurve(to: point(512, 620), control: point(664, 710))
+            $0.addQuadCurve(to: point(208, 640), control: point(360, 710))
+        }
+        head.addSublayer(shape(face, fill: nil, width: 4))
+        head.addSublayer(shape(face, fill: Self.light, stroke: Self.light))
+        head.addSublayer(shape(mask, fill: Self.dark))
+        head.addSublayer(shape(path { $0.addEllipse(in: CGRect(x: 450, y: 690, width: 124, height: 92)) }, fill: Self.dark, stroke: nil))
+        for x in [396.0, 628] {
+            eyes.addSublayer(shape(path { $0.addEllipse(in: CGRect(x: x - 46, y: 522, width: 92, height: 92)) }, fill: Self.light, stroke: nil))
+        }
+        hinge(eyes, x: 34, y: point(512, 568).applying(logo).y)
+        head.addSublayer(eyes)
         hinge(head, x: 34, y: 28)
 
         for (index, size) in [8.0, 10, 12].enumerated() {
@@ -242,7 +253,7 @@ final class Raccoon {
         guard !isAsleep, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
         let blink = CAKeyframeAnimation(keyPath: "transform.scale.y")
         (blink.values, blink.keyTimes, blink.duration) = ([1, 1, 0.1, 1, 0.1, 1], [0, 0.7, 0.76, 0.82, 0.88, 1], 2)
-        openEyes.add(blink, forKey: "blink")
+        eyes.add(blink, forKey: "blink")
         // Sometimes she says hello.
         guard Bool.random() else { return }
         let wave = CAKeyframeAnimation(keyPath: "transform.rotation.z")
@@ -262,13 +273,12 @@ final class Raccoon {
     private func pose(at x: CGFloat, isAsleep: Bool) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        ([layer, figure, head, tail, openEyes] + legs + arms).forEach { $0.removeAllAnimations() }
+        ([layer, figure, head, tail, eyes] + legs + arms).forEach { $0.removeAllAnimations() }
         layer.position = CGPoint(x: x, y: 0)
         // Sitting, the legs disappear under the edge of the window.
         figure.position.y = isAsleep ? -15 : 0
         head.transform = CATransform3DMakeRotation(isAsleep ? -0.12 : 0, 0, 0, 1)
-        openEyes.isHidden = isAsleep
-        closedEyes.isHidden = !isAsleep
+        eyes.transform = CATransform3DMakeScale(1, isAsleep ? 0.15 : 1, 1)
         sleep.isHidden = !isAsleep
         CATransaction.commit()
     }

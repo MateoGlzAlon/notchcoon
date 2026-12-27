@@ -106,16 +106,16 @@ struct NotchView: View {
             HStack(spacing: 2) {
                 if Preferences.shared.savesClipboard {
                     IconButton("Clipboard", symbol: controller.drawer == .clipboard ? "clipboard.fill" : "clipboard",
-                               size: 13) { controller.toggle(.clipboard) }
+                               size: 13, isOn: controller.drawer == .clipboard) { controller.toggle(.clipboard) }
                 }
                 if Preferences.shared.showsShelf {
-                    IconButton("Files", symbol: controller.shelf.items.isEmpty ? "tray" : "tray.full", size: 13) { controller.toggle(.shelf) }
+                    IconButton("Files", symbol: controller.shelf.items.isEmpty ? "tray" : "tray.full", size: 13, isOn: controller.drawer == .shelf) { controller.toggle(.shelf) }
                 }
                 if Preferences.shared.showsTimer {
-                    IconButton("Timer", symbol: controller.countdown.state == .finished ? "bell.fill" : "hourglass", size: 13) { controller.toggle(.timer) }
+                    IconButton("Timer", symbol: controller.countdown.state == .finished ? "bell.fill" : "hourglass", size: 13, isOn: controller.drawer == .timer) { controller.toggle(.timer) }
                 }
                 if Preferences.shared.showsMetrics {
-                    IconButton("Mac metrics", symbol: "chart.bar.fill", size: 13) { controller.toggle(.metrics) }
+                    IconButton("Mac metrics", symbol: "chart.bar.fill", size: 13, isOn: controller.drawer == .metrics) { controller.toggle(.metrics) }
                 }
                 if Preferences.shared.showsCoonie {
                     CoonieView(notchWidth: layout.notch.width).padding(.horizontal, 4)
@@ -123,14 +123,14 @@ struct NotchView: View {
                     Spacer()
                 }
                 if Preferences.shared.showsTodos {
-                    IconButton("To-dos", symbol: "checklist", size: 13) { controller.toggle(.todos) }
+                    IconButton("To-dos", symbol: "checklist", size: 13, isOn: controller.drawer == .todos) { controller.toggle(.todos) }
                 }
                 if Preferences.shared.showsKeepAwake {
                     IconButton("Keep awake", symbol: controller.keepAwake.mode == .off ? "sun.max" : "sun.max.fill",
-                               size: 13) { controller.toggle(.keepAwake) }
+                               size: 13, isOn: controller.drawer == .keepAwake) { controller.toggle(.keepAwake) }
                 }
                 IconButton("Settings", symbol: "gearshape", size: 13, action: controller.openSettings)
-                IconButton("Quit Notchcoon", symbol: "power") { NSApp.terminate(nil) }
+                QuitButton()
             }
             .foregroundStyle(style.blendsIntoNotch ? .white : style.text.color)
             .padding(.horizontal, 14)

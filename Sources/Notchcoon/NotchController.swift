@@ -190,6 +190,8 @@ final class NotchController {
         panel.backgroundColor = .clear
         panel.hasShadow = false
         panel.hidesOnDeactivate = false
+        // Notchcoon is never the active app, and the icons have no other name.
+        panel.allowsToolTipsWhenApplicationIsInactive = true
         panel.canHide = false
         panel.isReleasedWhenClosed = false
         // Clicking in another app ends the typing, and then the panel can close.

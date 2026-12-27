@@ -8,7 +8,7 @@ struct MusicView: View {
         let player = spotify.player.name
         switch spotify.state {
         case .closed: Notice(text: "\(player) is closed", action: ("Open \(player)", spotify.launch))
-        case .stopped: Notice(text: "Nothing is playing on \(player)")
+        case .stopped: Notice(text: "Nothing is playing on \(player)", action: ("Open \(player)", spotify.launch))
         case .failed: Notice(text: "\(player) is not responding")
         case .denied:
             Notice(text: "Notchcoon is not allowed to control \(player)",

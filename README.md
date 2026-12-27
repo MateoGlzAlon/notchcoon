@@ -65,7 +65,7 @@ To update it, run `make update`. It closes Notchcoon, so the clipboard history i
 | Keep files at hand | Drag them onto the notch |
 | See the full forecast | Click the weather |
 | Change the settings | Click the gear |
-| Quit | Click the power button |
+| Quit | Click the power button, then **Quit?** |
 
 ### Clipboard
 
@@ -88,7 +88,7 @@ Drag files onto the notch and they stay in the **Files** card. Drag them out lat
 2. Type what to do. The description and the date are optional. **Custom** takes any date and time.
 3. Press Return to save, or Escape to cancel.
 
-Click a to-do to edit it, its circle to mark it as done, and the **✕** to delete it. What is due sooner comes first. The list is saved on your Mac and stays when you quit.
+Click a to-do to edit it, its circle to mark it as done, and the **✕** to delete it. **Undo** brings it back while the list is open, and **Clear done** deletes all the done ones. What is due sooner comes first. The list is saved on your Mac and stays when you quit.
 
 ### Coonie
 
@@ -100,7 +100,7 @@ Coonie is a small raccoon with a red tie. He lives in the top bar of the open pa
 - **Connections:** the calendars and the music apps that Notchcoon uses.
 - **Style:** eight presets, glass or solid background, colors (also taken from the album cover), fonts, size and shape.
 
-Changes are only a preview until you click **Save**. Closing the window, or clicking outside it, discards them. In **Connections**, clicking outside keeps it open, so you can go to System Settings and come back.
+Changes are only a preview until you click **Save**. Closing the window discards them. Clicking outside closes it only when everything is saved. In **Connections** it always stays open, so you can go to System Settings and come back.
 
 ### Calendars and music
 

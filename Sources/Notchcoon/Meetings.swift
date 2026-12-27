@@ -103,7 +103,9 @@ nonisolated enum JoinLink {
               let host = parts.host?.lowercased(),
               // An escaped character could make the browser see another host.
               host.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "." || $0 == "-") }),
-              parts.path.count > 1
+              parts.path.count > 1,
+              // Google Meet's way out to any other website.
+              !parts.path.lowercased().contains("linkredirect")
         else { return false }
         if host == "app.slack.com" { return parts.path.hasPrefix("/huddle/") }
         return belongs(host, to: hosts)

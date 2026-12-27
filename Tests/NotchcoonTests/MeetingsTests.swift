@@ -89,6 +89,7 @@ struct JoinLinkTests {
         "https://evil.com/?u=https://zoom.us/j/1", "https://evil.com#.zoom.us/j/1", "https://evil.com\\@zoom.us/j/1",
         "https://evil.com\\.zoom.us/j/1", "https://evil.com%2F.zoom.us/j/1", "https://evil.com%23.zoom.us/j/1",
         "https://zoom.us。evil.com/j/1", "https://zооm.us/j/1", "https://zoom.us:8443/j/1", "https://zoom.us", "https://zoom.us/",
+        "https://meet.google.com/linkredirect?dest=https://evil.com", "https://meet.google.com/%6CinkRedirect?dest=https://evil.com",
         "https://app.slack.com/client/T1/C1", "https://slack.com/huddle/T1", "javascript:alert('https')", "zoom.us/j/1", "",
     ])
     func rejectsEverythingElse(link: String) {

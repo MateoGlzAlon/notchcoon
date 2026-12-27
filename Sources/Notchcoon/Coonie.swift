@@ -59,8 +59,10 @@ final class CoonieNSView: NSView {
                 guard !Task.isCancelled else { return }
             }
             let isTired = Int.random(in: 0..<5) == 0
-            raccoon.rest(at: end, isAsleep: isTired)
-            try? await Task.sleep(for: .seconds(isTired ? .random(in: 10...20) : Double.random(in: 2...Raccoon.longestRest)))
+            let gesture = isTired ? nil : Raccoon.Gesture.allCases.randomElement()
+            raccoon.rest(at: end, isAsleep: isTired, gesture: gesture)
+            // Never leaves with a gesture half done.
+            try? await Task.sleep(for: .seconds(isTired ? .random(in: 10...20) : Double.random(in: (gesture?.duration ?? 2)...Raccoon.longestRest)))
         }
     }
 
@@ -74,11 +76,24 @@ final class CoonieNSView: NSView {
 /// Drawn facing right, on two legs and with the face of the logo. Core Animation moves him, so he costs the app no work per frame.
 final class Raccoon {
     static let size = CGSize(width: 68, height: 76)
+    /// What he does while he rests.
+    enum Gesture: CaseIterable {
+        case lookAround, wave, drinkCoffee, fixTie
+
+        /// In seconds.
+        var duration: Double {
+            switch self {
+            case .lookAround, .wave: 2
+            case .drinkCoffee: 7
+            case .fixTie: 3
+            }
+        }
+    }
     /// In seconds, awake.
     static let longestRest = 9.0
     let layer = CALayer()
     private let figure = CALayer(), head = CALayer(), tail = CALayer(), tie = CALayer(), sleep = CALayer()
-    private let eyes = CALayer(), pupils = CALayer()
+    private let eyes = CALayer(), pupils = CALayer(), cup = CALayer(), steam = CALayer()
     /// The far one first.
     private var legs: [CALayer] = [], arms: [CALayer] = []
 
@@ -86,6 +101,7 @@ final class Raccoon {
     private static let shade = CGColor(srgbRed: 0.45, green: 0.47, blue: 0.59, alpha: 1)
     private static let light = CGColor(srgbRed: 0.98, green: 0.97, blue: 0.98, alpha: 1)
     private static let red = CGColor(srgbRed: 0.90, green: 0.22, blue: 0.27, alpha: 1)
+    private static let amber = CGColor(srgbRed: 0.97, green: 0.68, blue: 0.25, alpha: 1)
     private static let dark = CGColor(srgbRed: 0.16, green: 0.15, blue: 0.22, alpha: 1)
 
     func setHeight(_ height: CGFloat) {
@@ -152,6 +168,20 @@ final class Raccoon {
             hinge(arm, x: x, y: 26)
             arms.append(arm)
         }
+        // Behind the near hand, which holds it. Only seen while he drinks.
+        cup.addSublayer(shape(oval(36.5, 15.5, 6, 6), fill: nil, stroke: Self.dark, width: 4))
+        cup.addSublayer(shape(oval(36.5, 15.5, 6, 6), fill: nil, stroke: Self.amber, width: 1.8))
+        cup.addSublayer(shape(CGPath(roundedRect: CGRect(x: 25, y: 10, width: 11, height: 11), cornerWidth: 2.5, cornerHeight: 2.5, transform: nil), fill: Self.amber))
+        cup.addSublayer(shape(oval(30.5, 20.5, 11, 3.5), fill: Self.dark))
+        for x in [28.5, 32.5] {
+            steam.addSublayer(shape(line((x, 24), (x - 2, 26), (x, 28), (x + 2, 30), (x, 32)), fill: nil, stroke: Self.dark, width: 2.6))
+            steam.addSublayer(shape(line((x, 24), (x - 2, 26), (x, 28), (x + 2, 30), (x, 32)), fill: nil, stroke: Self.light, width: 1.4))
+        }
+        cup.addSublayer(steam)
+        hinge(cup, x: 25, y: 14.5)
+        cup.opacity = 0
+        arms[1].insertSublayer(cup, at: 0)
+
         let body = CALayer()
         body.addSublayer(shape(oval(34, 19, 25, 23), fill: Self.fur))
         body.addSublayer(shape(oval(36, 17, 15, 16), fill: Self.light, stroke: nil))
@@ -242,7 +272,7 @@ final class Raccoon {
         layer.add(move, forKey: "walk")
     }
 
-    func rest(at x: CGFloat, isAsleep: Bool) {
+    func rest(at x: CGFloat, isAsleep: Bool, gesture: Gesture?) {
         pose(at: x, isAsleep: isAsleep)
         guard !isAsleep, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
         blink(for: Self.longestRest)
@@ -252,11 +282,28 @@ final class Raccoon {
         glance.keyTimes = [0, 0.12, 0.14, 0.34, 0.36, 0.6, 0.62, 0.84, 0.86, 1]
         glance.duration = Self.longestRest
         pupils.add(glance, forKey: "glance")
-        // Sometimes he says hello.
-        guard Bool.random() else { return }
-        let wave = CAKeyframeAnimation(keyPath: "transform.rotation.z")
-        (wave.values, wave.duration) = ([0, -2, -1.4, -2, -1.4, -2, 0], 1.8)
-        arms[1].add(wave, forKey: "wave")
+        guard let gesture else { return }
+        func act(_ part: CALayer, _ values: [Double], at times: [NSNumber]? = nil, _ key: String = "transform.rotation.z") {
+            let animation = CAKeyframeAnimation(keyPath: key)
+            (animation.values, animation.keyTimes, animation.duration) = (values, times, gesture.duration)
+            part.add(animation, forKey: key)
+        }
+        switch gesture {
+        case .lookAround: break
+        case .wave: act(arms[1], [0, -2, -1.4, -2, -1.4, -2, 0])
+        case .drinkCoffee:
+            // Two sips. The cup turns against the arm to stay upright, and leans to the mouth.
+            let times: [NSNumber] = [0, 0.07, 0.25, 0.32, 0.44, 0.51, 0.68, 0.75, 0.87, 0.94, 1]
+            act(arms[1], [0, 0.9, 0.9, 1.65, 1.65, 0.9, 0.9, 1.65, 1.65, 0.9, 0], at: times)
+            act(cup, [0, -0.9, -0.9, -1.3, -1.3, -0.9, -0.9, -1.3, -1.3, -0.9, 0], at: times)
+            act(cup, [0, 1, 1, 0], at: [0, 0.07, 0.94, 1], "opacity")
+            // No steam in his eyes.
+            act(steam, [1, 1, 0, 0, 1, 1, 0, 0, 1], at: [0, 0.25, 0.3, 0.46, 0.51, 0.68, 0.73, 0.89, 1], "opacity")
+        case .fixTie:
+            act(arms[1], [0, 1.5, 1.35, 1.6, 1.35, 1.5, 0])
+            act(tie, [0, 0, -0.18, 0.18, -0.12, 0, 0])
+            act(head, [0, 0.07, 0.07, 0.07, 0.07, 0.07, 0])
+        }
     }
 
     /// Now and then, and sometimes twice in a row.
@@ -286,7 +333,7 @@ final class Raccoon {
     private func pose(at x: CGFloat, isAsleep: Bool) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        ([layer, figure, head, tail, tie, eyes, pupils] + legs + arms).forEach { $0.removeAllAnimations() }
+        ([layer, figure, head, tail, tie, eyes, pupils, cup, steam] + legs + arms).forEach { $0.removeAllAnimations() }
         layer.position = CGPoint(x: x, y: 0)
         // Sitting, with the legs stretched out in front.
         legs.forEach { $0.transform = CATransform3DMakeRotation(isAsleep ? 1.35 : 0, 0, 0, 1) }

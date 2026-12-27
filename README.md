@@ -81,7 +81,7 @@ Drag files onto the notch and they stay in the **Files** card. Drag them out lat
 
 ### Coonie
 
-Coonie is a small raccoon with a red tie. He lives in the top bar of the open panel: he walks behind the camera, rests, and sometimes falls asleep. Clicks go through him, so he never gets in the way. Turn him off in **Settings > General**.
+Coonie is a small raccoon with a red tie. He lives in the top bar of the open panel: he walks behind the camera, drinks coffee, fixes his tie, and sometimes falls asleep. Clicks go through him, so he never gets in the way. Turn him off in **Settings > General**.
 
 ### Settings
 

@@ -9,4 +9,8 @@ struct CoonieTests {
         #expect(CoonieNSView.spots(from: 0, to: 300, width: 30, hidden: 20...210) == [210...270])
         #expect(CoonieNSView.spots(from: 0, to: 100, width: 30, hidden: -20...120).isEmpty)
     }
+
+    @Test func finishesEveryGestureBeforeWalkingAgain() {
+        #expect(Raccoon.Gesture.allCases.allSatisfy { $0.duration <= Raccoon.longestRest })
+    }
 }

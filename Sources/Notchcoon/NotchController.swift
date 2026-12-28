@@ -87,8 +87,8 @@ nonisolated struct ClosingRule {
         } else if hasEntered {
             misses += 1
         }
-        // About a second, asked every 100 ms, so leaving for a moment does not close it.
-        return misses >= 10
+        // About 0.7 s, asked every 100 ms, so leaving for a moment does not close it.
+        return misses >= 7
     }
 }
 

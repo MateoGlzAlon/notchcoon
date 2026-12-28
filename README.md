@@ -54,7 +54,7 @@ To update it, run `make update`. It closes Notchcoon, so the clipboard history i
 | To | Do this |
 |---|---|
 | Open the panel | Move the pointer over the notch |
-| Close it | Move the pointer away |
+| Close it | Move the pointer away for a second |
 | Open or close it without the mouse | Press ⌃⌥N, or open Notchcoon again, for example from Spotlight |
 | See what an icon does | Leave the pointer on it for a moment |
 | Play, pause or change song | Use the buttons next to the cover |

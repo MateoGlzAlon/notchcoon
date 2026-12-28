@@ -3,14 +3,18 @@ import Testing
 
 struct ClosingRuleTests {
     @Test(arguments: [
-        // Closes the second time in a row outside.
-        ("IOO", true, true), ("IOIO", true, false), ("OO", true, true),
+        // Closes the tenth time in a row outside, and coming back starts the count again.
+        ("IOOOOOOOOO", true, false), ("IOOOOOOOOOO", true, true), ("OOOOOOOOOO", true, true),
+        ("IOOOOOOOOOIOOOOOOOOO", true, false), ("IOOOOOOOOOIOOOOOOOOOO", true, true),
         // Opened without the mouse, it waits for the pointer.
-        ("OOOO", false, false), ("OOIOO", false, true), ("PPPP", false, false),
+        ("OOOOOOOOOOOO", false, false), ("OOOOOOOOOOOOIOOOOOOOOOO", false, true), ("PPPPPPPPPPPP", false, false),
         // Busy, or dragging the song bar past the edge.
-        ("IBBBB", true, false), ("IBOO", true, true), ("BOO", false, true), ("IPPPP", true, false), ("IPOO", true, true),
+        ("IBBBBBBBBBBBB", true, false), ("IBOOOOOOOOOO", true, true), ("BOOOOOOOOOO", false, true),
+        ("IPPPPPPPPPPPP", true, false), ("IPOOOOOOOOOO", true, true),
+        // Pressing after leaving, in another app, does not hold it.
+        ("IOOOPPOOOOO", true, true), ("IOPPPPPPPPP", true, true),
         // Files that leave again do not hold it.
-        ("IFF", true, true),
+        ("IFFFFFFFFFF", true, true),
     ])
     /// Each step is where the pointer is. I: inside, O: outside, B: outside but busy, P: outside with the button pressed, F: the same with files.
     func closesOnlyAtTheEnd(steps: String, hovered: Bool, closes: Bool) {

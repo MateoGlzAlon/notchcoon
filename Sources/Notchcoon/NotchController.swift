@@ -79,16 +79,16 @@ nonisolated struct ClosingRule {
 
     /// `isBusy` keeps it open wherever the pointer is.
     mutating func shouldClose(isInside: Bool, isBusy: Bool, isPressed: Bool, isWelcomingFiles: Bool) -> Bool {
-        // The song bar can be dragged past the edge of the panel.
-        let isDragging = hasEntered && isPressed && !isWelcomingFiles
+        // The song bar can be dragged past the edge of the panel. Pressing once outside is a click somewhere else.
+        let isDragging = hasEntered && isPressed && !isWelcomingFiles && misses == 0
         if isInside || isBusy || isDragging {
             hasEntered = true
             misses = 0
         } else if hasEntered {
             misses += 1
         }
-        // Twice in a row, so brushing the edge does not close it.
-        return misses >= 2
+        // About a second, asked every 100 ms, so leaving for a moment does not close it.
+        return misses >= 10
     }
 }
 

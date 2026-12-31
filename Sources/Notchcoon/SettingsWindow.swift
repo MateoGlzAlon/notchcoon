@@ -168,6 +168,11 @@ struct SettingsView: View {
     }
 }
 
+private extension View {
+    /// A setting that only matters while the one above it is on.
+    func under(_ isOn: Bool, level: CGFloat = 1) -> some View { padding(.leading, 16 * level).disabled(!isOn) }
+}
+
 private struct GeneralSettings: View {
     @Bindable var preferences: Preferences
     @Bindable var loginItem: LoginItem
@@ -189,42 +194,52 @@ private struct GeneralSettings: View {
                     Text("Could not change it: \(error)").font(.callout).foregroundStyle(.red)
                 }
             }
-            Section("Show") {
+            Section("Music") {
                 Toggle("Music", isOn: $preferences.showsMusic)
-                Toggle("Now playing in the closed notch", isOn: $preferences.showsNowPlaying)
-                    .disabled(!preferences.showsMusic)
-                Toggle("Weather", isOn: $preferences.showsWeather)
+                Toggle("Song in the closed notch", isOn: $preferences.showsNowPlaying).under(preferences.showsMusic)
+            }
+            Section("Date and meetings") {
                 Toggle("Date and time", isOn: $preferences.showsClock)
-                Toggle("Next meetings, by clicking the time", isOn: $preferences.showsMeetings)
-                Toggle("Notice in the closed notch when a meeting starts", isOn: $preferences.showsMeetingNotice)
-                    .disabled(!preferences.showsMeetings)
+                Toggle(isOn: $preferences.showsMeetings) {
+                    Text("Next meetings")
+                    Text(preferences.showsClock ? "Click the time to see them" : "Only the notices, because the date and time are off")
+                }
+                Toggle("Big notice for video calls", isOn: $preferences.showsMeetingNotice).under(preferences.showsMeetings)
+                Toggle("Sound", isOn: $preferences.playsMeetingSound)
+                    .under(preferences.showsMeetings && preferences.showsMeetingNotice, level: 2)
+                Toggle("Small notice for other events", isOn: $preferences.showsQuietNotice).under(preferences.showsMeetings)
+            }
+            Section("Weather") {
+                Toggle("Weather", isOn: $preferences.showsWeather)
+                Group {
+                    LabeledContent("Location") {
+                        Text(preferences.weatherPlace?.fullName ?? "Current location")
+                        if preferences.weatherPlace != nil {
+                            Button("Use current") { preferences.weatherPlace = nil }
+                        }
+                    }
+                    TextField("Change location", text: $placeSearch.query, prompt: Text("Type a city"))
+                    searchResults
+                    Picker("Website", selection: $preferences.weatherSite) {
+                        ForEach(WeatherSite.allCases, id: \.self) { Text($0.name).tag($0) }
+                    }
+                }
+                .under(preferences.showsWeather)
+            }
+            Section("Tools") {
                 Toggle("Timer", isOn: $preferences.showsTimer)
                 Toggle("Keep awake", isOn: $preferences.showsKeepAwake)
                 Toggle("File shelf", isOn: $preferences.showsShelf)
                 Toggle("To-dos", isOn: $preferences.showsTodos)
                 Toggle("Mac metrics", isOn: $preferences.showsMetrics)
-                Toggle("Coonie, a raccoon in the notch", isOn: $preferences.showsCoonie)
+                Toggle("Coonie the raccoon", isOn: $preferences.showsCoonie)
             }
-            Section("Weather") {
-                LabeledContent("Location") {
-                    Text(preferences.weatherPlace?.fullName ?? "Current location")
-                    if preferences.weatherPlace != nil {
-                        Button("Use current") { preferences.weatherPlace = nil }
-                    }
-                }
-                TextField("Change to", text: $placeSearch.query, prompt: Text("Type a city"))
-                searchResults
-                Picker("Clicking it opens", selection: $preferences.weatherSite) {
-                    ForEach(WeatherSite.allCases, id: \.self) { Text($0.name).tag($0) }
-                }
-            }
-            .disabled(!preferences.showsWeather)
             Section("Clipboard") {
                 Toggle("Save what I copy", isOn: $preferences.savesClipboard)
                 Picker("Saved items", selection: $preferences.historyLimit) {
                     ForEach([10, 20, 50], id: \.self) { Text("\($0)").tag($0) }
                 }
-                .disabled(!preferences.savesClipboard)
+                .under(preferences.savesClipboard)
             }
         }
         .formStyle(.grouped)

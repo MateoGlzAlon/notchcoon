@@ -38,10 +38,12 @@ nonisolated struct Meeting: Identifiable, Equatable {
 
     /// The one for the notice in the closed notch, from a minute before it starts until it ends, or until some minutes after the start:
     /// 5 with a link to join, and 1 without it. The ones with a link go first.
-    static func toAnnounce(_ meetings: [Meeting], at date: Date, dismissed: Set<ID>) -> Meeting? {
+    /// A kind that is off does not hide the other.
+    static func toAnnounce(_ meetings: [Meeting], at date: Date, dismissed: Set<ID>, withLink: Bool = true, withoutLink: Bool = true) -> Meeting? {
         let current = meetings.filter {
             let minutes: TimeInterval = $0.joinURL == nil ? 1 : 5
-            return !dismissed.contains($0.id) && date >= $0.start - 60 && date < min($0.start + minutes * 60, $0.end)
+            return ($0.joinURL == nil ? withoutLink : withLink) && !dismissed.contains($0.id)
+                && date >= $0.start - 60 && date < min($0.start + minutes * 60, $0.end)
         }
         return next(current.filter { $0.joinURL != nil }, at: date) ?? next(current, at: date)
     }

@@ -179,7 +179,12 @@ struct PreferencesTests {
         first.showsTodos = false
         first.showsCoonie = false
         first.showsMeetings = false
+        var soundChanges = 0
+        first.onMeetingSoundChange = { soundChanges += 1 }
         first.showsMeetingNotice = false
+        first.playsMeetingSound = false
+        first.showsQuietNotice = false
+        #expect(soundChanges == 1)
         var connectionChanges = 0
         first.onCalendarsChange = { connectionChanges += 1 }
         first.onPlayersChange = { connectionChanges += 1 }
@@ -209,6 +214,20 @@ struct PreferencesTests {
         #expect(Preferences(defaults: defaults).weatherPlace == nil)
         // The size, and one column less.
         #expect(sizeChanges == 2)
+    }
+
+    /// Both notices had one switch, saved as `showsMeetingNotice`.
+    @Test(arguments: [(nil, nil, true, true), (false, nil, false, false), (true, nil, true, true), (false, true, false, true), (true, false, true, false)]
+        as [(Bool?, Bool?, Bool, Bool)])
+    func theOldSwitchTurnsOffBothNotices(big: Bool?, small: Bool?, showsBig: Bool, showsSmall: Bool) throws {
+        let suite = "notchcoon-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        if let big { defaults.set(big, forKey: "showsMeetingNotice") }
+        if let small { defaults.set(small, forKey: "showsQuietNotice") }
+        let preferences = Preferences(defaults: defaults)
+        #expect(preferences.showsMeetingNotice == showsBig && preferences.showsQuietNotice == showsSmall)
+        #expect(preferences.playsMeetingSound && !preferences.hasChanges)
     }
 
     @Test func discardGoesBackToWhatWasSaved() throws {

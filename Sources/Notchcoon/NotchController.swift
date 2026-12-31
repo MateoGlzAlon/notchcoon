@@ -171,6 +171,8 @@ final class NotchController {
         Preferences.shared.onShortcutChange = { [weak self] in self?.hotKey.use(Preferences.shared.shortcut) }
         Preferences.shared.onCalendarsChange = { [weak self] in self?.meetings.refresh() }
         Preferences.shared.onPlayersChange = { [weak self] in Task { await self?.spotify.refresh() } }
+        // At once: the next check may come when the sound is over.
+        Preferences.shared.onMeetingSoundChange = { [weak self] in self?.updateStrip() }
         updateScreen()
         Preferences.shared.onSizeChange = { [weak self] in self?.updateScreen() }
         NotificationCenter.default.addObserver(
@@ -411,11 +413,12 @@ final class NotchController {
 
     private func updateStrip() {
         let preferences = Preferences.shared
-        let meeting = preferences.showsMeetings && preferences.showsMeetingNotice
-            ? Meeting.toAnnounce(meetings.upcoming, at: .now, dismissed: meetings.dismissed) : nil
+        let meeting = preferences.showsMeetings
+            ? Meeting.toAnnounce(meetings.upcoming, at: .now, dismissed: meetings.dismissed,
+                                 withLink: preferences.showsMeetingNotice, withoutLink: preferences.showsQuietNotice) : nil
         let isBig = meeting?.joinURL != nil
         // Before the guard: nothing else changes when the meeting starts.
-        chime.update(layout != nil && isBig ? meeting : nil)
+        chime.update(layout != nil && isBig && preferences.playsMeetingSound ? meeting : nil)
         let new = (meeting != nil && !isBig) || stripTrack != nil ? NotchLayout.nowPlayingWidth : countdown.running != nil ? NotchLayout.timerWidth : 0
         guard new != sideWidth || meeting != notice else { return }
         if let panel, let layout {

@@ -69,6 +69,16 @@ struct MeetingTests {
         #expect(Meeting.toAnnounce([quiet, big], at: now, dismissed: [big.id]) == quiet)
     }
 
+    @Test func aKindThatIsOffDoesNotHideTheOther() {
+        let quiet = meeting("Dentist", from: 0, to: 1800, event: "a", hasLink: false)
+        let big = meeting("Standup", from: 0, to: 1800, event: "b")
+        #expect(Meeting.toAnnounce([quiet, big], at: now, dismissed: [], withLink: false) == quiet)
+        #expect(Meeting.toAnnounce([quiet, big], at: now, dismissed: [], withoutLink: false) == big)
+        // Never as the other kind.
+        #expect(Meeting.toAnnounce([big], at: now, dismissed: [], withLink: false) == nil)
+        #expect(Meeting.toAnnounce([quiet], at: now, dismissed: [], withoutLink: false) == nil)
+    }
+
     @Test func dismissedForGood() {
         let meetings = Meetings()
         let meeting = meeting(from: 30, to: 1800)

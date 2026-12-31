@@ -27,8 +27,10 @@ struct CalendarSettings: View {
                 Text("Google, Outlook and others")
                 Text("Calendars added there show up here")
             }
-            if !preferences.showsMeetings || !preferences.showsClock {
+            if !preferences.showsMeetings {
                 Text("Meetings are off in General").foregroundStyle(.secondary)
+            } else if !preferences.showsClock {
+                Text("Only the notices: the date and time are off in General").foregroundStyle(.secondary)
             }
         }
         ForEach(meetings.accounts) { account in

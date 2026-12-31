@@ -65,7 +65,7 @@ To update it, run `make update`. It closes Notchcoon, so the clipboard history i
 | Move through the song | Drag the bar under its title |
 | Go to the music app | Click the cover |
 | See today's meetings and join them | Click the time |
-| Join a meeting that is about to start | Click **Join** in the notice, or the **✕** to dismiss it. Meetings without a video call link only get a small notice. Turn both off in **Settings > General** |
+| Join a meeting that is about to start | Click **Join** in the notice, or the **✕** to dismiss it. Meetings without a video call link only get a small notice. Each notice, and the sound of the big one, has its own switch in **Settings > General** |
 | Start a timer | Click the hourglass, then a length. **Custom** takes hours, minutes and seconds (type `500` for `00:05:00`), and **Until an exact time** takes the time it ends (`17:45` or `1745`). When it ends, a sound plays and the panel opens |
 | Stop the Mac from sleeping | Click the sun, then **15 min**, **30 min**, **45 min** or **1 hour**. **Custom** takes hours, minutes and seconds (type `30000` for `03:00:00`), and **Until an exact time** takes the time it ends (`18:30` or `1830`) |
 | See how busy the Mac is | Click the bars: CPU, GPU, memory, disk, network and battery. Click one for its chart and more details, like the apps that use the most CPU or memory |
@@ -104,7 +104,12 @@ Coonie is a small raccoon with a red tie. He lives in the top bar of the open pa
 
 ### Settings
 
-- **General:** open at login (on by default), the keys that open the panel, what the panel shows, the notices when a meeting starts, the city of the weather, which website opens when you click it, and how many copied items to keep.
+- **General:** open at login (on by default), the keys that open the panel, and what Notchcoon shows, by topic:
+  - **Music:** also the song in the closed notch.
+  - **Date and meetings:** also the big notice for video calls, its sound, and the small notice for other events. Without the date and time there is no list of meetings, but the notices still appear.
+  - **Weather:** also the city, and the website that opens when you click it.
+  - **Tools:** the timer, keep awake, the file shelf, the to-dos, the Mac metrics and Coonie.
+  - **Clipboard:** also how many copied items to keep.
 - **Connections:** the calendars and the music apps that Notchcoon uses.
 - **Style:** eight presets, glass or solid background, colors (also taken from the album cover), fonts, size and shape.
 

@@ -36,7 +36,11 @@ final class Preferences {
         var showsTodos = true
         var showsCoonie = true
         var showsMeetings = true
+        /// The big one, for meetings with a link to join.
         var showsMeetingNotice = true
+        var playsMeetingSound = true
+        /// The small one, for meetings without a link.
+        var showsQuietNotice = true
         /// By identifier. The hidden ones and not the shown ones, so a new calendar appears by itself.
         var hiddenCalendars: Set<String> = []
         /// Never asked what they play.
@@ -53,7 +57,7 @@ final class Preferences {
         ("showsClock", \.showsClock), ("savesClipboard", \.savesClipboard), ("showsTimer", \.showsTimer),
         ("showsKeepAwake", \.showsKeepAwake), ("showsShelf", \.showsShelf), ("showsMetrics", \.showsMetrics),
         ("showsTodos", \.showsTodos), ("showsCoonie", \.showsCoonie), ("showsMeetings", \.showsMeetings),
-        ("showsMeetingNotice", \.showsMeetingNotice),
+        ("showsMeetingNotice", \.showsMeetingNotice), ("playsMeetingSound", \.playsMeetingSound), ("showsQuietNotice", \.showsQuietNotice),
     ]
 
     static let shared = Preferences()
@@ -68,6 +72,7 @@ final class Preferences {
             if preview.hiddenCalendars != oldValue.hiddenCalendars { onCalendarsChange() }
             if preview.ignoredPlayers != oldValue.ignoredPlayers { onPlayersChange() }
             if preview.shortcut != oldValue.shortcut { onShortcutChange() }
+            if preview.playsMeetingSound != oldValue.playsMeetingSound { onMeetingSoundChange() }
         }
     }
 
@@ -76,6 +81,7 @@ final class Preferences {
     @ObservationIgnored var onShortcutChange: () -> Void = {}
     @ObservationIgnored var onCalendarsChange: () -> Void = {}
     @ObservationIgnored var onPlayersChange: () -> Void = {}
+    @ObservationIgnored var onMeetingSoundChange: () -> Void = {}
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -84,6 +90,8 @@ final class Preferences {
         for (key, path) in Self.switches {
             if let value = defaults.object(forKey: key) as? Bool { values[keyPath: path] = value }
         }
+        // Both notices had one switch, and whoever turned it off wants neither.
+        if defaults.object(forKey: "showsQuietNotice") == nil { values.showsQuietNotice = values.showsMeetingNotice }
         if let size = defaults.string(forKey: "size").flatMap(Size.init) { values.size = size }
         if let site = defaults.string(forKey: "weatherSite").flatMap(WeatherSite.init) { values.weatherSite = site }
         values.weatherPlace = defaults.data(forKey: "weatherPlace").flatMap { try? JSONDecoder().decode(Place.self, from: $0) }

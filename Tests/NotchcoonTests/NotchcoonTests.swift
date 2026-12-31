@@ -38,11 +38,9 @@ struct NotchLayoutTests {
         #expect(layout.noticeGlow == CGRect(x: notice.minX - 40, y: notice.minY - 40, width: notice.width + 80, height: notice.height + 40))
     }
 
-    @Test func whiteTextIsReadableOnTheNotice() {
-        // From the black beside the camera to the full color.
-        for amount in stride(from: 0, through: 1, by: 0.1) {
-            #expect(RGB(0xFFFFFF).contrast(with: RGB(0).mixed(with: MeetingNotice.fill, amount: amount)) >= 4.5)
-        }
+    @Test func theOutlineOfTheNoticeStandsOut() {
+        // From the black of the notice and from the lightest wallpaper.
+        for background in [RGB(0), RGB(0xFFFFFF)] { #expect(MeetingNotice.color.contrast(with: background) >= 3) }
     }
 
     @Test func screenWithoutNotch() {

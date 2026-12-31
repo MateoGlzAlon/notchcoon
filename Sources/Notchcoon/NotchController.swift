@@ -137,10 +137,14 @@ final class NotchController {
         case nil: nil
         }
     }
-    /// Width of the strip on each side of the closed notch, 0 when nothing plays and no timer runs.
+    /// Width of the strip on each side of the closed notch, 0 when nothing plays, no timer runs and no quiet notice shows.
     private(set) var sideWidth: CGFloat = 0
-    /// Its notice takes the place of the closed notch, and the panel does not open until it is gone.
-    private(set) var announcedMeeting: Meeting?
+    /// The meeting of the notice in the closed notch.
+    private var notice: Meeting?
+    /// With a link to join, the notice takes the place of the closed notch, and the panel does not open until it is gone.
+    var announcedMeeting: Meeting? { notice?.joinURL == nil ? nil : notice }
+    /// Without a link there is nothing to click: it only takes the place of the song or the timer.
+    var quietMeeting: Meeting? { notice?.joinURL == nil ? notice : nil }
 
     @ObservationIgnored private lazy var settings = SettingsWindow(meetings: meetings, spotify: spotify)
     @ObservationIgnored private var panel: NotchPanel?
@@ -409,16 +413,17 @@ final class NotchController {
         let preferences = Preferences.shared
         let meeting = preferences.showsMeetings && preferences.showsMeetingNotice
             ? Meeting.toAnnounce(meetings.upcoming, at: .now, dismissed: meetings.dismissed) : nil
+        let isBig = meeting?.joinURL != nil
         // Before the guard: nothing else changes when the meeting starts.
-        chime.update(layout == nil ? nil : meeting)
-        let new = stripTrack != nil ? NotchLayout.nowPlayingWidth : countdown.running != nil ? NotchLayout.timerWidth : 0
-        guard new != sideWidth || meeting != announcedMeeting else { return }
+        chime.update(layout != nil && isBig ? meeting : nil)
+        let new = (meeting != nil && !isBig) || stripTrack != nil ? NotchLayout.nowPlayingWidth : countdown.running != nil ? NotchLayout.timerWidth : 0
+        guard new != sideWidth || meeting != notice else { return }
         if let panel, let layout {
-            panel.setFrame(panel.frame.union(layout.closed(sideWidth: new, showsNotice: meeting != nil)).integral, display: true)
+            panel.setFrame(panel.frame.union(layout.closed(sideWidth: new, showsNotice: isBig)).integral, display: true)
         }
         animate {
             sideWidth = new
-            announcedMeeting = meeting
+            notice = meeting
         }
         updateGlow()
         if !isOpen {

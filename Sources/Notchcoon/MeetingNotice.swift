@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The notice of a meeting, in place of the closed notch. Its color is its own and not the style's: it has to stand out from everything.
+/// The notice of a meeting with a link to join, in place of the closed notch. Its color is its own and not the style's: it has to stand out from everything.
 struct MeetingNotice: View {
     let meeting: Meeting
     let layout: NotchLayout
@@ -19,25 +19,20 @@ struct MeetingNotice: View {
             RingingBell().foregroundStyle(Self.color.color)
             VStack(alignment: .leading, spacing: sized(2)) {
                 Text(meeting.title).font(.system(size: sized(19), weight: .bold)).lineLimit(2)
-                // Changes to "now" exactly when it starts.
-                TimelineView(.periodic(from: meeting.start - 60, by: 60)) { context in
-                    Text(meeting.countdown(at: context.date) ?? "now").font(.system(size: sized(16), weight: .semibold)).monospacedDigit()
-                }
+                MeetingCountdown(meeting: meeting).font(.system(size: sized(16), weight: .semibold))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
-            if let url = meeting.joinURL {
-                Button(action: onJoin) {
-                    Text("Join").font(.system(size: sized(18), weight: .bold)).foregroundStyle(.black).fixedSize()
-                        .padding(.horizontal, sized(26))
-                        .frame(height: sized(48))
-                        .background(.white, in: .capsule)
-                        .contentShape(.capsule)
-                }
-                .buttonStyle(PressStyle())
-                .accessibilityLabel("Join \(meeting.title)")
-                .help(url.host() ?? "")
+            Button(action: onJoin) {
+                Text("Join").font(.system(size: sized(18), weight: .bold)).foregroundStyle(.black).fixedSize()
+                    .padding(.horizontal, sized(26))
+                    .frame(height: sized(48))
+                    .background(.white, in: .capsule)
+                    .contentShape(.capsule)
             }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel("Join \(meeting.title)")
+            .help(meeting.joinURL?.host() ?? "")
             IconButton("Dismiss \(meeting.title)", symbol: "xmark", size: sized(14), area: max(28, sized(32)), action: onDismiss)
                 .fontWeight(.bold)
                 .background(.white.opacity(0.2), in: .rect(cornerRadius: 8, style: .continuous))
@@ -53,6 +48,17 @@ struct MeetingNotice: View {
         }
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
+    }
+}
+
+/// Changes to "now" exactly when it starts.
+struct MeetingCountdown: View {
+    let meeting: Meeting
+
+    var body: some View {
+        TimelineView(.periodic(from: meeting.start - 60, by: 60)) { context in
+            Text(meeting.countdown(at: context.date) ?? "now").monospacedDigit()
+        }
     }
 }
 

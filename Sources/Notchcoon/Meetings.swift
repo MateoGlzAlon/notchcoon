@@ -36,11 +36,14 @@ nonisolated struct Meeting: Identifiable, Equatable {
             .min { abs($0.start.timeIntervalSince(date)) < abs($1.start.timeIntervalSince(date)) } ?? meetings.first
     }
 
-    /// The one for the notice in the closed notch: from a minute before it starts until 5 minutes after, or until it ends.
+    /// The one for the notice in the closed notch, from a minute before it starts until it ends, or until some minutes after the start:
+    /// 5 with a link to join, and 1 without it. The ones with a link go first.
     static func toAnnounce(_ meetings: [Meeting], at date: Date, dismissed: Set<ID>) -> Meeting? {
-        next(meetings.filter {
-            !dismissed.contains($0.id) && date >= $0.start - 60 && date < min($0.start + 5 * 60, $0.end)
-        }, at: date)
+        let current = meetings.filter {
+            let minutes: TimeInterval = $0.joinURL == nil ? 1 : 5
+            return !dismissed.contains($0.id) && date >= $0.start - 60 && date < min($0.start + minutes * 60, $0.end)
+        }
+        return next(current.filter { $0.joinURL != nil }, at: date) ?? next(current, at: date)
     }
 }
 

@@ -4,8 +4,9 @@ import Testing
 
 private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
-private func meeting(_ title: String = "Standup", from start: TimeInterval, to end: TimeInterval, event: String = "same") -> Meeting {
-    Meeting(id: .init(event: event, start: now + start), title: title, start: now + start, end: now + end, joinURL: nil, color: .red)
+private func meeting(_ title: String = "Standup", from start: TimeInterval, to end: TimeInterval, event: String = "same", hasLink: Bool = true) -> Meeting {
+    Meeting(id: .init(event: event, start: now + start), title: title, start: now + start, end: now + end,
+            joinURL: hasLink ? URL(string: "https://meet.google.com/abc-defg-hij") : nil, color: .red)
 }
 
 struct MeetingTests {
@@ -38,12 +39,14 @@ struct MeetingTests {
     }
 
     @Test(arguments: [
-        (61, 1800, false), (60, 1800, true), (0, 1800, true), (-299, 1800, true), (-300, 1800, false),
+        (61, 1800, true, false), (60, 1800, true, true), (0, 1800, true, true), (-299, 1800, true, true), (-300, 1800, true, false),
+        // Without a link, only until a minute after.
+        (61, 1800, false, false), (60, 1800, false, true), (0, 1800, false, true), (-59, 1800, false, true), (-60, 1800, false, false),
         // Short ones leave when they end.
-        (-119, 120, true), (-120, 120, false),
-    ] as [(TimeInterval, TimeInterval, Bool)])
-    func announcedFromAMinuteBeforeToFiveAfter(start: TimeInterval, length: TimeInterval, isAnnounced: Bool) {
-        let meeting = meeting(from: start, to: start + length)
+        (-119, 120, true, true), (-120, 120, true, false), (-29, 30, false, true), (-30, 30, false, false),
+    ] as [(TimeInterval, TimeInterval, Bool, Bool)])
+    func announcedAroundTheStart(start: TimeInterval, length: TimeInterval, hasLink: Bool, isAnnounced: Bool) {
+        let meeting = meeting(from: start, to: start + length, hasLink: hasLink)
         #expect(Meeting.toAnnounce([meeting], at: now, dismissed: []) == (isAnnounced ? meeting : nil))
         #expect(Meeting.toAnnounce([meeting], at: now, dismissed: [meeting.id]) == nil)
     }
@@ -57,6 +60,13 @@ struct MeetingTests {
         #expect(Meeting.toAnnounce(all, at: now, dismissed: [first.id]) == second)
         #expect(Meeting.toAnnounce(all, at: now, dismissed: [first.id, second.id]) == started)
         #expect(Meeting.toAnnounce(all, at: now, dismissed: Set(all.map(\.id))) == nil)
+    }
+
+    @Test func theOnesWithALinkGoFirst() {
+        let quiet = meeting("Dentist", from: 0, to: 1800, event: "a", hasLink: false)
+        let big = meeting("Standup", from: -240, to: 1800, event: "b")
+        #expect(Meeting.toAnnounce([quiet, big], at: now, dismissed: []) == big)
+        #expect(Meeting.toAnnounce([quiet, big], at: now, dismissed: [big.id]) == quiet)
     }
 
     @Test func dismissedForGood() {

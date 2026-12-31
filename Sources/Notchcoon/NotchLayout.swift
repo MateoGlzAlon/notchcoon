@@ -42,7 +42,7 @@ nonisolated struct NotchLayout: Equatable {
                       width: notice.width + 2 * Self.glowMargin, height: notice.height + Self.glowMargin)
     }
 
-    /// Width of each strip while music plays. Always the same, so the notch never resizes between songs:
+    /// Width of each strip while music plays or a quiet notice shows. Always the same, so the notch never resizes between songs:
     /// text that does not fit ends in an ellipsis, and the open panel has more room for it.
     static let nowPlayingWidth: CGFloat = 160
     /// Width of each strip with only a timer.

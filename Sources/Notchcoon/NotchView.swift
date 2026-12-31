@@ -55,37 +55,33 @@ struct NotchView: View {
                               onJoin: { controller.join(meeting) }, onDismiss: { controller.dismiss(meeting) })
                     .frame(width: size.width, height: size.height)
                     .transition(.fade(in: 0.2, after: 0.15, out: 0.08))
+            } else if let meeting = controller.quietMeeting {
+                strip(size) {
+                    Image(systemName: "bell.fill").font(.system(size: 13)).accessibilityHidden(true)
+                    Text(meeting.title).font(.system(size: 11, weight: .semibold))
+                } right: {
+                    MeetingCountdown(meeting: meeting).font(.system(size: 11)).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
             } else if controller.sideWidth > 0 {
                 let track = controller.stripTrack
-                // The camera housing hides the middle; the extra 16 pt keep the text off its edges.
-                HStack(spacing: layout.notch.width + 16) {
-                    HStack(spacing: 7) {
-                        if let track {
-                            Artwork(image: controller.spotify.cover, side: 22, radius: 6)
-                            Text(track.title).font(.system(size: 11, weight: .semibold))
-                        } else if controller.countdown.running != nil {
-                            Image(systemName: "hourglass").font(.system(size: 13))
-                        }
+                strip(size) {
+                    if let track {
+                        Artwork(image: controller.spotify.cover, side: 22, radius: 6)
+                        Text(track.title).font(.system(size: 11, weight: .semibold))
+                    } else if controller.countdown.running != nil {
+                        Image(systemName: "hourglass").font(.system(size: 13))
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    HStack(spacing: 7) {
-                        if let running = controller.countdown.running {
-                            Text(timerInterval: running, countsDown: true).font(.system(size: 12, weight: .semibold)).monospacedDigit()
-                                .multilineTextAlignment(.trailing)
-                        } else if let track {
-                            Text(track.artist).font(.system(size: 11)).foregroundStyle(.secondary)
-                        }
-                        // The closed notch is always black, where a dark accent would not be seen.
-                        if track != nil { Equalizer(color: style.accent.contrast(with: RGB(0)) < 3 ? .white : style.accent.nsColor).fixedSize() }
+                } right: {
+                    if let running = controller.countdown.running {
+                        Text(timerInterval: running, countsDown: true).font(.system(size: 12, weight: .semibold)).monospacedDigit()
+                            .multilineTextAlignment(.trailing)
+                    } else if let track {
+                        Text(track.artist).font(.system(size: 11)).foregroundStyle(.secondary)
                     }
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    // The closed notch is always black, where a dark accent would not be seen.
+                    if track != nil { Equalizer(color: style.accent.contrast(with: RGB(0)) < 3 ? .white : style.accent.nsColor).fixedSize() }
                 }
-                .lineLimit(1)
-                .padding(.horizontal, 9)
-                .frame(width: size.width, height: size.height)
-                .foregroundStyle(.white)
-                .environment(\.colorScheme, .dark)
-                .transition(.fade(in: 0.2, after: 0.15, out: 0.08))
                 .accessibilityElement(children: track == nil ? .combine : .ignore)
                 .accessibilityLabel(track.map { "Now playing: \($0.title), \($0.artist)" } ?? "Timer")
             }
@@ -105,6 +101,21 @@ struct NotchView: View {
         .background(.black.opacity(isOpen ? 0 : 1))
         .clipShape(shape)
         .card(style, in: shape, showsBorder: isOpen)
+    }
+
+    /// Both sides of the closed notch.
+    private func strip(_ size: CGSize, @ViewBuilder left: () -> some View, @ViewBuilder right: () -> some View) -> some View {
+        // The camera housing hides the middle; the extra 16 pt keep the text off its edges.
+        HStack(spacing: layout.notch.width + 16) {
+            HStack(spacing: 7, content: left).frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 7, content: right).frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .lineLimit(1)
+        .padding(.horizontal, 9)
+        .frame(width: size.width, height: size.height)
+        .foregroundStyle(.white)
+        .environment(\.colorScheme, .dark)
+        .transition(.fade(in: 0.2, after: 0.15, out: 0.08))
     }
 
     private var content: some View {

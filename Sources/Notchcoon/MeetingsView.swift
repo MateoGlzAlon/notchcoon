@@ -3,6 +3,7 @@ import SwiftUI
 
 struct MeetingsView: View {
     let meetings: Meetings
+    let onJoin: (Meeting) -> Void
 
     var body: some View {
         switch meetings.access {
@@ -21,7 +22,7 @@ struct MeetingsView: View {
                 TimelineView(.everyMinute) { context in
                     ScrollView {
                         LazyVStack(spacing: 4) {
-                            ForEach(meetings.upcoming) { MeetingRow(meeting: $0, date: context.date, onJoin: meetings.join) }
+                            ForEach(meetings.upcoming) { MeetingRow(meeting: $0, date: context.date, onJoin: onJoin) }
                         }
                     }
                     .scrollIndicators(.never)

@@ -142,6 +142,8 @@ final class NotchController {
 
     @ObservationIgnored private lazy var settings = SettingsWindow(meetings: meetings, spotify: spotify)
     @ObservationIgnored private var panel: NotchPanel?
+    /// Only while a notice shows. Apart from the panel, because light that is drawn there would block the clicks on what is below.
+    @ObservationIgnored private var glow: NotchPanel?
     @ObservationIgnored private var layout: NotchLayout?
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     /// Files are being dragged in: if they leave again, the panel must not stay in the way.
@@ -192,21 +194,56 @@ final class NotchController {
         panel?.orderOut(nil)
         panel = new.map(makePanel)
         panel?.orderFrontRegardless()
+        glow?.orderOut(nil)
+        glow = nil
+        updateGlow()
     }
 
-    private func makePanel(_ layout: NotchLayout) -> NotchPanel {
-        let panel = NotchPanel(contentRect: closedFrame(layout), styleMask: [.borderless, .nonactivatingPanel],
-                               backing: .buffered, defer: false)
+    private func makeWindow(_ frame: CGRect) -> NotchPanel {
+        let panel = NotchPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false
         panel.hidesOnDeactivate = false
-        // Notchcoon is never the active app, and the icons have no other name.
-        panel.allowsToolTipsWhenApplicationIsInactive = true
         panel.canHide = false
         panel.isReleasedWhenClosed = false
+        return panel
+    }
+
+    private func updateGlow() {
+        guard announcedMeeting != nil, !isOpen, let layout else {
+            glow?.orderOut(nil)
+            glow = nil
+            return
+        }
+        guard glow == nil else { return }
+        let frame = layout.noticeGlow.integral
+        let new = makeWindow(frame)
+        // Behind the notice.
+        new.level = .statusBar
+        new.ignoresMouseEvents = true
+        let view = NSHostingView(rootView: NoticeGlow())
+        view.sizingOptions = []
+        view.safeAreaRegions = []
+        new.contentView = view
+        new.setFrame(frame, display: true)
+        new.alphaValue = 0
+        new.orderFrontRegardless()
+        glow = new
+        // While the notice grows over it.
+        NSAnimationContext.runAnimationGroup {
+            $0.duration = 0.6
+            $0.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            new.animator().alphaValue = 1
+        }
+    }
+
+    private func makePanel(_ layout: NotchLayout) -> NotchPanel {
+        let panel = makeWindow(closedFrame(layout))
+        // Notchcoon is never the active app, and the icons have no other name.
+        panel.allowsToolTipsWhenApplicationIsInactive = true
         // Clicking in another app ends the typing, and then the panel can close.
         panel.onResignKey = { [weak self] in self?.lostKeyboard() }
         panel.onBecomeKey = { [weak self] in self.map { $0.todos.isTyping = $0.todos.isFormShown } }
@@ -286,6 +323,7 @@ final class NotchController {
             isOpen = false
             drawer = nil
         }
+        updateGlow()
         shrinkAfterAnimation()
     }
 
@@ -367,13 +405,17 @@ final class NotchController {
             ? Meeting.toAnnounce(meetings.upcoming, at: .now, dismissed: meetings.dismissed) : nil
         let new = stripTrack != nil ? NotchLayout.nowPlayingWidth : countdown.running != nil ? NotchLayout.timerWidth : 0
         guard new != sideWidth || meeting != announcedMeeting else { return }
+        let appears = meeting != nil && announcedMeeting == nil && !isOpen
         if let panel, let layout {
-            panel.setFrame(panel.frame.union(layout.closed(sideWidth: new, showsNotice: meeting != nil)).integral, display: true)
+            // With the margin of the glow, because it bounces past its size.
+            let target = appears ? layout.noticeGlow : layout.closed(sideWidth: new, showsNotice: meeting != nil)
+            panel.setFrame(panel.frame.union(target).integral, display: true)
         }
-        animate {
+        animate(bounces: appears) {
             sideWidth = new
             announcedMeeting = meeting
         }
+        updateGlow()
         if !isOpen {
             cancelTasks()
             shrinkAfterAnimation()
@@ -412,11 +454,11 @@ final class NotchController {
         tasks = []
     }
 
-    private func animate(_ change: () -> Void) {
+    private func animate(bounces: Bool = false, _ change: () -> Void) {
         // Settles the new window size first, or the card would also slide sideways to its new center.
         panel?.contentView?.layoutSubtreeIfNeeded()
-        animationEnd = .now + .milliseconds(550)
-        withAnimation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .smooth(duration: 0.35), change)
+        animationEnd = .now + .milliseconds(bounces ? 1100 : 550)
+        withAnimation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : bounces ? .spring(duration: 0.45, bounce: 0.35) : .smooth(duration: 0.35), change)
     }
 
     /// Asking Spotify blocks the main thread and resizing the window redraws it, so both wait until nothing moves.

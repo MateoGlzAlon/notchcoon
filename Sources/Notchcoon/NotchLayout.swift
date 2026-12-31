@@ -11,6 +11,8 @@ nonisolated struct NotchLayout: Equatable {
     /// With room for music, weather and clock side by side.
     static let wideWidth: CGFloat = 550
     let drawerHeight: CGFloat
+    /// Of the part of a meeting's notice below the camera.
+    let noticeHeight: CGFloat
 
     init?(screen: CGRect, topInset: CGFloat, left: CGRect?, right: CGRect?, scale: CGFloat = 1, isWide: Bool = false) {
         guard topInset > 0, let left, let right, right.minX > left.maxX else { return nil }
@@ -20,19 +22,25 @@ nonisolated struct NotchLayout: Equatable {
         let size = CGSize(width: width, height: topInset + 136 * scale)
         expanded = CGRect(x: notch.midX - size.width / 2, y: screen.maxY - size.height, width: size.width, height: size.height)
         drawerHeight = 210 * scale
+        noticeHeight = 104 * scale
         let extra = Self.gap + drawerHeight
         expandedWithDrawer = CGRect(x: expanded.minX, y: expanded.minY - extra, width: size.width, height: size.height + extra)
     }
 
     /// The notch plus a strip on each side: the camera hides everything drawn in the middle.
-    /// The notice of a meeting is wider and also hangs below the camera, whatever the strips show.
+    /// The notice of a meeting is as wide as the open panel and hangs below the camera, whatever the strips show.
     func closed(sideWidth: CGFloat, showsNotice: Bool = false) -> CGRect {
         guard showsNotice else { return notch.insetBy(dx: -sideWidth, dy: 0) }
-        return CGRect(x: notch.minX - 90, y: notch.minY - Self.noticeHeight, width: notch.width + 2 * 90, height: notch.height + Self.noticeHeight)
+        return CGRect(x: expanded.minX, y: notch.minY - noticeHeight, width: expanded.width, height: notch.height + noticeHeight)
     }
 
-    /// Of the part below the camera.
-    static let noticeHeight: CGFloat = 60
+    /// Room for the light around the notice, on the sides and below.
+    static let glowMargin: CGFloat = 40
+    var noticeGlow: CGRect {
+        let notice = closed(sideWidth: 0, showsNotice: true)
+        return CGRect(x: notice.minX - Self.glowMargin, y: notice.minY - Self.glowMargin,
+                      width: notice.width + 2 * Self.glowMargin, height: notice.height + Self.glowMargin)
+    }
 
     /// Width of each strip while music plays. Always the same, so the notch never resizes between songs:
     /// text that does not fit ends in an ellipsis, and the open panel has more room for it.

@@ -30,10 +30,19 @@ struct NotchLayoutTests {
             right: CGRect(x: 947.5, y: 1073.5, width: 762.5, height: 33.5), scale: Preferences.Size.small.scale))
         let notice = layout.closed(sideWidth: 0, showsNotice: true)
         #expect(notice.maxY == screen.maxY && notice.midX == layout.notch.midX)
-        #expect(notice.minY == layout.notch.minY - NotchLayout.noticeHeight && notice.contains(layout.notch))
+        #expect(notice.minY == layout.notch.minY - layout.noticeHeight && notice.contains(layout.notch))
         // The same over a song, and inside even the smallest panel.
         #expect(layout.closed(sideWidth: NotchLayout.nowPlayingWidth, showsNotice: true) == notice)
-        #expect(layout.expanded.contains(notice))
+        #expect(layout.expanded.contains(notice) && notice.width == layout.expanded.width)
+        // Light on the sides and below, and nothing above the screen.
+        #expect(layout.noticeGlow == CGRect(x: notice.minX - 40, y: notice.minY - 40, width: notice.width + 80, height: notice.height + 40))
+    }
+
+    @Test func whiteTextIsReadableOnTheNotice() {
+        // From the black beside the camera to the full color.
+        for amount in stride(from: 0, through: 1, by: 0.1) {
+            #expect(RGB(0xFFFFFF).contrast(with: RGB(0).mixed(with: MeetingNotice.fill, amount: amount)) >= 4.5)
+        }
     }
 
     @Test func screenWithoutNotch() {

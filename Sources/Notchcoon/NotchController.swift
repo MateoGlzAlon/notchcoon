@@ -199,6 +199,8 @@ final class NotchController {
         glow?.orderOut(nil)
         glow = nil
         updateGlow()
+        // Without the notch there is no notice to answer.
+        if new == nil { chime.stop() }
     }
 
     private func makeWindow(_ frame: CGRect) -> NotchPanel {
@@ -408,7 +410,7 @@ final class NotchController {
         let meeting = preferences.showsMeetings && preferences.showsMeetingNotice
             ? Meeting.toAnnounce(meetings.upcoming, at: .now, dismissed: meetings.dismissed) : nil
         // Before the guard: nothing else changes when the meeting starts.
-        chime.update(meeting)
+        chime.update(layout == nil ? nil : meeting)
         let new = stripTrack != nil ? NotchLayout.nowPlayingWidth : countdown.running != nil ? NotchLayout.timerWidth : 0
         guard new != sideWidth || meeting != announcedMeeting else { return }
         if let panel, let layout {

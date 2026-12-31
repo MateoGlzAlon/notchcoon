@@ -54,12 +54,18 @@ private final class NotchHostingView: NSHostingView<NotchView> {
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         for area in trackingAreas where area.owner === self && area.userInfo?["notch"] != nil { removeTrackingArea(area) }
-        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
                                        owner: self, userInfo: ["notch": true]))
     }
 
     override func mouseEntered(with event: NSEvent) {
         super.mouseEntered(with: event)
+        onEnter()
+    }
+
+    /// It may enter where the panel does not open, beside Join, and then move to the rest of the notch.
+    override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
         onEnter()
     }
 
@@ -135,8 +141,10 @@ final class NotchController {
         case nil: nil
         }
     }
-    /// Width of the strip on each side of the closed notch, 0 when nothing plays and no timer runs.
+    /// Width of the strip on each side of the closed notch, 0 when nothing plays, no timer runs and no meeting is announced.
     private(set) var sideWidth: CGFloat = 0
+    /// Announced in the closed notch, in place of the song or the timer.
+    private(set) var announcedMeeting: Meeting?
 
     @ObservationIgnored private lazy var settings = SettingsWindow(meetings: meetings, spotify: spotify)
     @ObservationIgnored private var panel: NotchPanel?
@@ -233,7 +241,9 @@ final class NotchController {
         return true
     }
 
-    private var isHovered: Bool { layout.map { NotchLayout.contains(NSEvent.mouseLocation, in: closedFrame($0)) } ?? false }
+    private var isHovered: Bool {
+        layout?.opens(at: NSEvent.mouseLocation, sideWidth: sideWidth, showsJoin: announcedMeeting?.joinURL != nil) ?? false
+    }
 
     private func openIfHovered() {
         if opening.shouldOpen(isHovered: isHovered) { open(hovered: true) }
@@ -338,13 +348,26 @@ final class NotchController {
         if drawer != .timer, panel?.isKeyWindow != true { toggle(.timer) }
     }
 
+    func join(_ meeting: Meeting) {
+        meetings.join(meeting)
+        updateStrip()
+        // A song may take the place of the button, under the pointer that has just clicked it.
+        opening.staysClosed = true
+    }
+
     private func updateStrip() {
-        let new = stripTrack != nil ? NotchLayout.nowPlayingWidth : countdown.running != nil ? NotchLayout.timerWidth : 0
-        guard new != sideWidth else { return }
+        let preferences = Preferences.shared
+        let meeting = preferences.showsMeetings && preferences.showsMeetingNotice
+            ? Meeting.toAnnounce(meetings.upcoming, at: .now, joined: meetings.joined) : nil
+        let new = meeting != nil || stripTrack != nil ? NotchLayout.nowPlayingWidth : countdown.running != nil ? NotchLayout.timerWidth : 0
+        guard new != sideWidth || meeting != announcedMeeting else { return }
         if let panel, let layout {
             panel.setFrame(panel.frame.union(layout.closed(sideWidth: new)).integral, display: true)
         }
-        animate { sideWidth = new }
+        animate {
+            sideWidth = new
+            announcedMeeting = meeting
+        }
         if !isOpen {
             cancelTasks()
             shrinkAfterAnimation()

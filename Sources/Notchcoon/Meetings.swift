@@ -35,6 +35,15 @@ nonisolated struct Meeting: Identifiable, Equatable {
         meetings.filter { $0.isNear(at: date) }
             .min { abs($0.start.timeIntervalSince(date)) < abs($1.start.timeIntervalSince(date)) } ?? meetings.first
     }
+
+    /// The one for the notice in the closed notch: from a minute before it starts until 5 minutes after, or until it ends.
+    /// One with a link goes first, because without the button nothing takes the notice away sooner.
+    static func toAnnounce(_ meetings: [Meeting], at date: Date, joined: Set<ID>) -> Meeting? {
+        let current = meetings.filter {
+            !joined.contains($0.id) && date >= $0.start - 60 && date < min($0.start + 5 * 60, $0.end)
+        }
+        return next(current.filter { $0.joinURL != nil }, at: date) ?? next(current, at: date)
+    }
 }
 
 /// What the calendar says about an event, before choosing which ones are shown.
@@ -135,6 +144,8 @@ final class Meetings {
     private(set) var upcoming: [Meeting] = []
     /// With all their calendars, also the hidden ones.
     private(set) var accounts: [CalendarAccount] = []
+    /// Never announced again.
+    private(set) var joined: Set<Meeting.ID> = []
     /// For the clock.
     var next: Meeting? { Meeting.next(upcoming, at: .now) }
     /// Kept alive, because without a store there are no notifications of changes.
@@ -150,6 +161,12 @@ final class Meetings {
             }
         }
         refresh()
+    }
+
+    func join(_ meeting: Meeting) {
+        guard let url = meeting.joinURL else { return }
+        NSWorkspace.shared.open(url)
+        joined.insert(meeting.id)
     }
 
     func requestAccess() {

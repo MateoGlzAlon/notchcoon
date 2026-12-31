@@ -23,6 +23,20 @@ struct NotchLayoutTests {
         #expect(!NotchLayout.contains(CGPoint(x: 700, y: 1107), in: layout.notch))
     }
 
+    @Test(arguments: [
+        // The top edge of the screen counts, and the camera itself always opens it.
+        (800, 1107, true, true), (947, 1080, true, true), (610, 1080, true, true),
+        (948, 1080, true, false), (1100, 1107, true, false), (948, 1080, false, true), (1100, 1107, false, true),
+        (590, 1080, true, false), (1120, 1080, false, false), (800, 1060, false, false),
+    ] as [(CGFloat, CGFloat, Bool, Bool)])
+    func theSideOfJoinDoesNotOpenThePanel(x: CGFloat, y: CGFloat, showsJoin: Bool, opens: Bool) throws {
+        let layout = try #require(NotchLayout(
+            screen: screen, topInset: 33.5,
+            left: CGRect(x: 0, y: 1073.5, width: 762.5, height: 33.5),
+            right: CGRect(x: 947.5, y: 1073.5, width: 762.5, height: 33.5)))
+        #expect(layout.opens(at: CGPoint(x: x, y: y), sideWidth: 160, showsJoin: showsJoin) == opens)
+    }
+
     @Test func screenWithoutNotch() {
         #expect(NotchLayout(screen: screen, topInset: 0, left: nil, right: nil) == nil)
     }
@@ -159,6 +173,7 @@ struct PreferencesTests {
         first.showsTodos = false
         first.showsCoonie = false
         first.showsMeetings = false
+        first.showsMeetingNotice = false
         var connectionChanges = 0
         first.onCalendarsChange = { connectionChanges += 1 }
         first.onPlayersChange = { connectionChanges += 1 }

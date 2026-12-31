@@ -27,7 +27,13 @@ nonisolated struct NotchLayout: Equatable {
     /// The notch plus a strip on each side: the camera hides everything drawn in the middle.
     func closed(sideWidth: CGFloat) -> CGRect { notch.insetBy(dx: -sideWidth, dy: 0) }
 
-    /// Width of each strip while music plays. Always the same, so the notch never resizes between songs:
+    /// Where the pointer opens the closed notch: not beside the camera on the right while Join is there, because the panel would cover it.
+    /// Whole points, like the window: the pointer enters only once, so a point inside one must be inside the other.
+    func opens(at point: CGPoint, sideWidth: CGFloat, showsJoin: Bool) -> Bool {
+        Self.contains(point, in: closed(sideWidth: sideWidth).integral) && !(showsJoin && point.x >= notch.maxX)
+    }
+
+    /// Width of each strip while music plays or a meeting is announced. Always the same, so the notch never resizes between songs:
     /// text that does not fit ends in an ellipsis, and the open panel has more room for it.
     static let nowPlayingWidth: CGFloat = 160
     /// Width of each strip with only a timer.

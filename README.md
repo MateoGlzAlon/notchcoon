@@ -12,6 +12,8 @@ While music plays, the closed notch shows the song and the artist:
 
 ![Closed notch with the song that is playing](Assets/closed.png)
 
+One minute before a meeting starts, the closed notch shows its title and a **Join** button instead. The notice goes away when you join, or 5 minutes after the start.
+
 <sub>Cover in the pictures: [The Slip](https://en.wikipedia.org/wiki/The_Slip_(album)) by Nine Inch Nails, [CC BY-NC-SA 3.0 US](https://creativecommons.org/licenses/by-nc-sa/3.0/us/).</sub>
 
 ## Requirements
@@ -61,6 +63,7 @@ To update it, run `make update`. It closes Notchcoon, so the clipboard history i
 | Move through the song | Drag the bar under its title |
 | Go to the music app | Click the cover |
 | See today's meetings and join them | Click the time |
+| Join a meeting that is about to start | Click **Join** in the closed notch. Without a video call link there is only the notice. Turn it off in **Settings > General** |
 | Start a timer | Click the hourglass, then a length. **Custom** takes hours, minutes and seconds (type `500` for `00:05:00`), and **Until an exact time** takes the time it ends (`17:45` or `1745`). When it ends, a sound plays and the panel opens |
 | Stop the Mac from sleeping | Click the sun, then **15 min**, **30 min**, **45 min** or **1 hour**. **Custom** takes hours, minutes and seconds (type `30000` for `03:00:00`), and **Until an exact time** takes the time it ends (`18:30` or `1830`) |
 | See how busy the Mac is | Click the bars: CPU, GPU, memory, disk, network and battery. Click one for its chart and more details, like the apps that use the most CPU or memory |
@@ -99,7 +102,7 @@ Coonie is a small raccoon with a red tie. He lives in the top bar of the open pa
 
 ### Settings
 
-- **General:** open at login (on by default), the keys that open the panel, what the panel shows, the city of the weather, which website opens when you click it, and how many copied items to keep.
+- **General:** open at login (on by default), the keys that open the panel, what the panel shows, the notice when a meeting starts, the city of the weather, which website opens when you click it, and how many copied items to keep.
 - **Connections:** the calendars and the music apps that Notchcoon uses.
 - **Style:** eight presets, glass or solid background, colors (also taken from the album cover), fonts, size and shape.
 

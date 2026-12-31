@@ -21,7 +21,7 @@ struct MeetingsView: View {
                 TimelineView(.everyMinute) { context in
                     ScrollView {
                         LazyVStack(spacing: 4) {
-                            ForEach(meetings.upcoming) { MeetingRow(meeting: $0, date: context.date) }
+                            ForEach(meetings.upcoming) { MeetingRow(meeting: $0, date: context.date, onJoin: meetings.join) }
                         }
                     }
                     .scrollIndicators(.never)
@@ -34,6 +34,7 @@ struct MeetingsView: View {
 private struct MeetingRow: View {
     let meeting: Meeting
     let date: Date
+    let onJoin: (Meeting) -> Void
 
     var body: some View {
         HStack(spacing: 10) {
@@ -51,7 +52,7 @@ private struct MeetingRow: View {
             .lineLimit(1)
             .accessibilityElement(children: .combine)
             if let url = meeting.joinURL {
-                Button("Join") { NSWorkspace.shared.open(url) }
+                Button("Join") { onJoin(meeting) }
                     .capsuleButtons()
                     .accessibilityLabel("Join \(meeting.title)")
                     .help(url.host() ?? "")

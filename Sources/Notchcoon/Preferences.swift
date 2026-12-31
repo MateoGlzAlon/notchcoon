@@ -36,6 +36,7 @@ final class Preferences {
         var showsTodos = true
         var showsCoonie = true
         var showsMeetings = true
+        var showsMeetingNotice = true
         /// By identifier. The hidden ones and not the shown ones, so a new calendar appears by itself.
         var hiddenCalendars: Set<String> = []
         /// Never asked what they play.
@@ -52,6 +53,7 @@ final class Preferences {
         ("showsClock", \.showsClock), ("savesClipboard", \.savesClipboard), ("showsTimer", \.showsTimer),
         ("showsKeepAwake", \.showsKeepAwake), ("showsShelf", \.showsShelf), ("showsMetrics", \.showsMetrics),
         ("showsTodos", \.showsTodos), ("showsCoonie", \.showsCoonie), ("showsMeetings", \.showsMeetings),
+        ("showsMeetingNotice", \.showsMeetingNotice),
     ]
 
     static let shared = Preferences()

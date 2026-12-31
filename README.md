@@ -12,7 +12,7 @@ While music plays, the closed notch shows the song and the artist:
 
 ![Closed notch with the song that is playing](Assets/closed.png)
 
-One minute before a meeting starts, the notch grows into a big orange notice with a ringing bell, its title and a **Join** button. The panel does not open until the notice goes away: when you join, when you click the **✕**, or 5 minutes after the start.
+One minute before a meeting starts, the notch grows into a big orange notice with a ringing bell, its title and a **Join** button. It makes a sound then, and again when the meeting starts. The panel does not open until the notice goes away: when you join, when you click the **✕**, or 5 minutes after the start.
 
 <sub>Cover in the pictures: [The Slip](https://en.wikipedia.org/wiki/The_Slip_(album)) by Nine Inch Nails, [CC BY-NC-SA 3.0 US](https://creativecommons.org/licenses/by-nc-sa/3.0/us/).</sub>
 

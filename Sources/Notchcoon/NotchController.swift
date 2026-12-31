@@ -119,6 +119,8 @@ final class NotchController {
     let todos = Todos()
     let shelf = Shelf()
     let meetings = Meetings()
+    /// Only one, because it remembers what has played.
+    private let chime = MeetingChime()
     private(set) var isOpen = false
     private(set) var drawer: Drawer?
     /// Nil too when its feature is turned off in the settings.
@@ -394,6 +396,8 @@ final class NotchController {
     }
 
     private func noticeAnswered() {
+        // First, or it would silence the notice of another meeting that comes next.
+        chime.stop()
         updateStrip()
         // The pointer that has just clicked must not open the panel.
         opening.staysClosed = true
@@ -403,6 +407,8 @@ final class NotchController {
         let preferences = Preferences.shared
         let meeting = preferences.showsMeetings && preferences.showsMeetingNotice
             ? Meeting.toAnnounce(meetings.upcoming, at: .now, dismissed: meetings.dismissed) : nil
+        // Before the guard: nothing else changes when the meeting starts.
+        chime.update(meeting)
         let new = stripTrack != nil ? NotchLayout.nowPlayingWidth : countdown.running != nil ? NotchLayout.timerWidth : 0
         guard new != sideWidth || meeting != announcedMeeting else { return }
         let appears = meeting != nil && announcedMeeting == nil && !isOpen

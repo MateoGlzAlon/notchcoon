@@ -38,60 +38,58 @@ struct NotchView: View {
 
     private var style: Style { Preferences.shared.style.resolved(cover: controller.spotify.coverColor) }
 
+    /// The closed notch is always black, where a dark accent would not be seen.
+    private var closedAccent: NSColor { style.accent.contrast(with: RGB(0)) < 3 ? .white : style.accent.nsColor }
+
     private var mainCard: some View {
         let isOpen = controller.isOpen
-        let closedSize = layout.closed(sideWidth: controller.sideWidth).size
+        let meeting = controller.announcedMeeting
+        let closedSize = layout.closed(sideWidth: controller.sideWidth, showsNotice: meeting != nil).size
         let size = isOpen ? layout.expanded.size : closedSize
-        let radius: CGFloat = isOpen ? style.cornerRadius : 10
+        let radius: CGFloat = isOpen ? style.cornerRadius : meeting != nil ? 20 : 10
         let shape = UnevenRoundedRectangle(bottomLeadingRadius: radius, bottomTrailingRadius: radius, style: .continuous)
         return ZStack(alignment: .top) {
             if isOpen {
                 content
                     .frame(width: size.width, height: size.height)
                     .transition(.fade(in: 0.25, after: 0.08, out: 0.12))
-            } else if let meeting = controller.announcedMeeting {
-                strip(size) {
-                    Circle().fill(meeting.color).frame(width: 8, height: 8).accessibilityHidden(true)
-                    Text(meeting.title).font(.system(size: 11, weight: .semibold))
-                } right: {
-                    // Changes to "now" exactly when it starts.
-                    TimelineView(.periodic(from: meeting.start - 60, by: 60)) { context in
-                        Text(meeting.countdown(at: context.date) ?? "now").font(.system(size: 11)).monospacedDigit().fixedSize()
-                    }
-                    if let url = meeting.joinURL {
-                        Button { controller.join(meeting) } label: {
-                            Text("Join").font(.system(size: 11, weight: .semibold)).fixedSize()
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 3)
-                                .background(.white.opacity(0.25), in: .capsule)
-                                // Up to the edge of the screen, where the pointer stops.
-                                .frame(maxHeight: .infinity)
-                                .contentShape(.rect)
-                        }
-                        .buttonStyle(PressStyle())
-                        .accessibilityLabel("Join \(meeting.title)")
-                        .help(url.host() ?? "")
-                    }
-                }
+            } else if let meeting {
+                MeetingNotice(meeting: meeting, tint: closedAccent,
+                              onJoin: { controller.join(meeting) }, onDismiss: { controller.dismiss(meeting) })
+                    .frame(height: NotchLayout.noticeHeight)
+                    .padding(.top, layout.notch.height)
+                    .frame(width: size.width, height: size.height)
+                    .transition(.fade(in: 0.2, after: 0.15, out: 0.08))
             } else if controller.sideWidth > 0 {
                 let track = controller.stripTrack
-                strip(size) {
-                    if let track {
-                        Artwork(image: controller.spotify.cover, side: 22, radius: 6)
-                        Text(track.title).font(.system(size: 11, weight: .semibold))
-                    } else if controller.countdown.running != nil {
-                        Image(systemName: "hourglass").font(.system(size: 13))
+                // The camera housing hides the middle; the extra 16 pt keep the text off its edges.
+                HStack(spacing: layout.notch.width + 16) {
+                    HStack(spacing: 7) {
+                        if let track {
+                            Artwork(image: controller.spotify.cover, side: 22, radius: 6)
+                            Text(track.title).font(.system(size: 11, weight: .semibold))
+                        } else if controller.countdown.running != nil {
+                            Image(systemName: "hourglass").font(.system(size: 13))
+                        }
                     }
-                } right: {
-                    if let running = controller.countdown.running {
-                        Text(timerInterval: running, countsDown: true).font(.system(size: 12, weight: .semibold)).monospacedDigit()
-                            .multilineTextAlignment(.trailing)
-                    } else if let track {
-                        Text(track.artist).font(.system(size: 11)).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: 7) {
+                        if let running = controller.countdown.running {
+                            Text(timerInterval: running, countsDown: true).font(.system(size: 12, weight: .semibold)).monospacedDigit()
+                                .multilineTextAlignment(.trailing)
+                        } else if let track {
+                            Text(track.artist).font(.system(size: 11)).foregroundStyle(.secondary)
+                        }
+                        if track != nil { Equalizer(color: closedAccent).fixedSize() }
                     }
-                    // The closed notch is always black, where a dark accent would not be seen.
-                    if track != nil { Equalizer(color: style.accent.contrast(with: RGB(0)) < 3 ? .white : style.accent.nsColor).fixedSize() }
+                    .frame(maxWidth: .infinity, alignment: .trailing)
                 }
+                .lineLimit(1)
+                .padding(.horizontal, 9)
+                .frame(width: size.width, height: size.height)
+                .foregroundStyle(.white)
+                .environment(\.colorScheme, .dark)
+                .transition(.fade(in: 0.2, after: 0.15, out: 0.08))
                 .accessibilityElement(children: track == nil ? .combine : .ignore)
                 .accessibilityLabel(track.map { "Now playing: \($0.title), \($0.artist)" } ?? "Timer")
             }
@@ -111,21 +109,6 @@ struct NotchView: View {
         .background(.black.opacity(isOpen ? 0 : 1))
         .clipShape(shape)
         .card(style, in: shape, showsBorder: isOpen)
-    }
-
-    /// Both sides of the closed notch.
-    private func strip(_ size: CGSize, @ViewBuilder left: () -> some View, @ViewBuilder right: () -> some View) -> some View {
-        // The camera housing hides the middle; the extra 16 pt keep the text off its edges.
-        HStack(spacing: layout.notch.width + 16) {
-            HStack(spacing: 7, content: left).frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: 7, content: right).frame(maxWidth: .infinity, alignment: .trailing)
-        }
-        .lineLimit(1)
-        .padding(.horizontal, 9)
-        .frame(width: size.width, height: size.height)
-        .foregroundStyle(.white)
-        .environment(\.colorScheme, .dark)
-        .transition(.fade(in: 0.2, after: 0.15, out: 0.08))
     }
 
     private var content: some View {
@@ -186,6 +169,52 @@ struct NotchView: View {
             .padding(.top, 4)
             .padding(.bottom, 14)
         }
+    }
+}
+
+/// Below the camera, in place of the closed notch.
+private struct MeetingNotice: View {
+    let meeting: Meeting
+    let tint: NSColor
+    let onJoin: () -> Void
+    let onDismiss: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "bell.fill").font(.system(size: 20)).foregroundStyle(Color(nsColor: tint))
+                .symbolEffect(.wiggle, options: .repeat(.periodic(delay: 1)), isActive: !reducesMotion)
+                .frame(width: 26)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(meeting.title).font(.system(size: 12, weight: .semibold)).lineLimit(2)
+                // Changes to "now" exactly when it starts.
+                TimelineView(.periodic(from: meeting.start - 60, by: 60)) { context in
+                    Text(meeting.countdown(at: context.date) ?? "now").font(.system(size: 11)).monospacedDigit().foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            HStack(spacing: 4) {
+                if let url = meeting.joinURL {
+                    Button(action: onJoin) {
+                        Text("Join").font(.system(size: 12, weight: .semibold)).fixedSize()
+                            .padding(.horizontal, 14)
+                            .frame(height: 28)
+                            .background(.white.opacity(0.25), in: .capsule)
+                            .contentShape(.capsule)
+                    }
+                    .buttonStyle(PressStyle())
+                    .accessibilityLabel("Join \(meeting.title)")
+                    .help(url.host() ?? "")
+                }
+                IconButton("Dismiss \(meeting.title)", symbol: "xmark", action: onDismiss)
+            }
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 10)
+        .foregroundStyle(.white)
+        .environment(\.colorScheme, .dark)
     }
 }
 

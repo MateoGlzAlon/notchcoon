@@ -37,12 +37,10 @@ nonisolated struct Meeting: Identifiable, Equatable {
     }
 
     /// The one for the notice in the closed notch: from a minute before it starts until 5 minutes after, or until it ends.
-    /// One with a link goes first, because without the button nothing takes the notice away sooner.
-    static func toAnnounce(_ meetings: [Meeting], at date: Date, joined: Set<ID>) -> Meeting? {
-        let current = meetings.filter {
-            !joined.contains($0.id) && date >= $0.start - 60 && date < min($0.start + 5 * 60, $0.end)
-        }
-        return next(current.filter { $0.joinURL != nil }, at: date) ?? next(current, at: date)
+    static func toAnnounce(_ meetings: [Meeting], at date: Date, dismissed: Set<ID>) -> Meeting? {
+        next(meetings.filter {
+            !dismissed.contains($0.id) && date >= $0.start - 60 && date < min($0.start + 5 * 60, $0.end)
+        }, at: date)
     }
 }
 
@@ -144,8 +142,8 @@ final class Meetings {
     private(set) var upcoming: [Meeting] = []
     /// With all their calendars, also the hidden ones.
     private(set) var accounts: [CalendarAccount] = []
-    /// Never announced again.
-    private(set) var joined: Set<Meeting.ID> = []
+    /// Joined or dismissed: never announced again.
+    private(set) var dismissed: Set<Meeting.ID> = []
     /// For the clock.
     var next: Meeting? { Meeting.next(upcoming, at: .now) }
     /// Kept alive, because without a store there are no notifications of changes.
@@ -166,8 +164,10 @@ final class Meetings {
     func join(_ meeting: Meeting) {
         guard let url = meeting.joinURL else { return }
         NSWorkspace.shared.open(url)
-        joined.insert(meeting.id)
+        dismiss(meeting)
     }
+
+    func dismiss(_ meeting: Meeting) { dismissed.insert(meeting.id) }
 
     func requestAccess() {
         Task {

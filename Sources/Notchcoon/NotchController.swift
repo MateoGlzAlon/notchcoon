@@ -411,13 +411,10 @@ final class NotchController {
         chime.update(meeting)
         let new = stripTrack != nil ? NotchLayout.nowPlayingWidth : countdown.running != nil ? NotchLayout.timerWidth : 0
         guard new != sideWidth || meeting != announcedMeeting else { return }
-        let appears = meeting != nil && announcedMeeting == nil && !isOpen
         if let panel, let layout {
-            // With the margin of the glow, because it bounces past its size.
-            let target = appears ? layout.noticeGlow : layout.closed(sideWidth: new, showsNotice: meeting != nil)
-            panel.setFrame(panel.frame.union(target).integral, display: true)
+            panel.setFrame(panel.frame.union(layout.closed(sideWidth: new, showsNotice: meeting != nil)).integral, display: true)
         }
-        animate(bounces: appears) {
+        animate {
             sideWidth = new
             announcedMeeting = meeting
         }
@@ -460,11 +457,11 @@ final class NotchController {
         tasks = []
     }
 
-    private func animate(bounces: Bool = false, _ change: () -> Void) {
+    private func animate(_ change: () -> Void) {
         // Settles the new window size first, or the card would also slide sideways to its new center.
         panel?.contentView?.layoutSubtreeIfNeeded()
-        animationEnd = .now + .milliseconds(bounces ? 1100 : 550)
-        withAnimation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : bounces ? .spring(duration: 0.45, bounce: 0.35) : .smooth(duration: 0.35), change)
+        animationEnd = .now + .milliseconds(550)
+        withAnimation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .smooth(duration: 0.35), change)
     }
 
     /// Asking Spotify blocks the main thread and resizing the window redraws it, so both wait until nothing moves.
